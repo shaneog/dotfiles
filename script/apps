@@ -207,7 +207,10 @@ fetch() {
 		echo "!!! jq is not installed, and op's answer is read with it. The Brewfile installs it." >&2
 		exit 1
 	}
-	SCRATCH="$(mktemp -d)" || { echo "!!! Could not create a scratch directory." >&2; exit 1; }
+	# The template is spelled out because a bare `mktemp -d` on macOS does not
+	# go where TMPDIR says, and the tests look there for what was left behind.
+	SCRATCH="$(mktemp -d "${TMPDIR:-/tmp}/apps.XXXXXX")" \
+		|| { echo "!!! Could not create a scratch directory." >&2; exit 1; }
 	mkdir -p "$SCRATCH/stored" "$SCRATCH/new"
 
 	answer="$(op item list --categories Document --format json 2>&1)" \
