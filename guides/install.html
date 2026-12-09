@@ -179,6 +179,7 @@
         </thead>
         <tbody>
           <tr><td><span data-brew="istat-menus">iStat Menus</span></td><td>Its own Export Settings file. Saving asks you to export one and drag it into the terminal. Restoring opens that file in the app, which asks before it imports.</td><td>Letting it install its helper, and the licence.</td></tr>
+          <tr><td><span data-brew="openlogi">OpenLogi</span></td><td>Its one settings file, copied whole in both directions with no questions. It files each mouse's and keyboard's settings under that device's serial number, so they take effect on any Mac the same device is connected to.</td><td>Ticking it under Accessibility, which opens beside the step, and under Input Monitoring.</td></tr>
           <tr><td><span data-brew="rectangle">Rectangle</span></td><td>Its preferences, copied whole in both directions with no questions.</td><td>Ticking it under Accessibility, which opens beside the step, and Launch on login.</td></tr>
         </tbody>
       </table>
@@ -186,7 +187,7 @@
 
     <p>An app goes the first way when its preferences also hold what must not move to another Mac, such as a licence tied to a machine. Some things no script can do for any app: macOS only lets a person grant a privacy permission, and a licence has to be entered by its owner.</p>
 
-    <p>Like <code>make identity</code>, it is optional and careful. An app that already has settings is left alone, and then 1Password is not asked for anything. <code>script/apps --replace rectangle</code> replaces them anyway, after copying what was there to <code>~/.local/share/dotfiles/apps</code>. Nothing is imported beneath an app that is running, because it would write its own settings back. An app that is not installed is passed over. <code>script/apps --walk</code> goes through the by-hand steps alone, and <code>make doctor</code> names any app still waiting.</p>
+    <p>Like <code>make identity</code>, it is optional and careful. An app that already has settings is left alone, and then 1Password is not asked for anything. <code>script/apps --replace rectangle</code> replaces them anyway, after copying what was there to <code>~/.local/share/dotfiles/apps</code>. Nothing is imported beneath an app that is running, because it would keep the settings it has and might write them back. An app that is not installed is passed over. <code>script/apps --walk</code> goes through the by-hand steps alone, and <code>make doctor</code> names any app still waiting.</p>
 
     <h2 id="timing">How long it takes</h2>
     <p>These numbers come from the virtual machine test, which installs onto a completely fresh copy of macOS. The first bar includes Apple's Command Line Tools, which Homebrew installs before anything else. Apps are left out because their download time depends on your connection. This chart is the one place these timings are kept.</p>
