@@ -207,6 +207,7 @@ script/apps	s|^.*exists "$place" .. return 0|return 0|	test/unit/apps.bats	names
 script/apps	s|^.*\[ -f "$(path_of "$1")" \]$|true|	test/unit/apps.bats	is set up once its file is there	an app that keeps a file counts as set up before it has one, so a new Mac never gets it
 script/apps	s|^.*mkdir -p "$(dirname "$(path_of "$1")")" \\$|true \\|	test/unit/apps.bats	where it has no directory yet	an app that was never opened cannot be given its file
 script/apps	s|^.*.. cp "$2/$(kept_as "$1")" "$(path_of "$1")"|\&\& true|	test/unit/apps.bats	where it has no directory yet	an app is told its file was restored when nothing was written
+script/apps	s/^.*"openlogi|OpenLogi.app|OpenLogi|/"openlogi|OpenLogi.app|OpenLogi.app|/	test/unit/apps.bats	beneath its agent	OpenLogi's file is replaced beneath its agent, whose command line does not name the bundle
 script/apps	s|^.*cp "$(path_of "$1")" "$2/$(kept_as "$1")"|true|	test/unit/apps.bats	stores such an app's file	an app's file is called stored and is not in the document
 script/apps	s|^.*tar -xzf "$SCRATCH/stored.tgz" -C "$SCRATCH/stored" .. {|false \&\& {|	test/unit/apps.bats	keeps what is stored for an app this Mac does not have	saving from one Mac drops the apps it does not have
 script/apps	s|^.*\*".$EXPORT") ;;|*) ;;|	test/unit/apps.bats	not the app's export	any file at all is stored as an app's export

@@ -84,8 +84,9 @@ case "$1 $2" in
 esac
 OP
 
-  # Running is whatever the test wrote down as running.
-  printf '#!/bin/sh\n[ "$1" = "-f" ] && grep -qxF -- "$2" "$RUNNING_LIST"\n' > "$STUBS/pgrep"
+  # Running is whatever command lines the test wrote down as running, and the
+  # pattern is matched against them the way pgrep -f matches it.
+  printf '#!/bin/sh\n[ "$1" = "-f" ] && grep -qE -- "$2" "$RUNNING_LIST"\n' > "$STUBS/pgrep"
 
   # Keeps a copy of any file it is handed, taken at the moment it is handed
   # it: that the file was there then is the thing to know.
@@ -372,6 +373,19 @@ given_openlogi() {  # what its file holds
   assert_equal "$(cat "$LOGI")" "from the old Mac" "OpenLogi's file"
   assert_equal "$(cat "$AHOME/.local/share/dotfiles/apps/openlogi.config.toml")" "set up here" \
     "the copy of what it had"
+}
+
+@test "apps: OpenLogi's file is not replaced beneath its agent" {
+  # The command line is the agent's as ps shows it on a Mac: launchd starts it
+  # by a path inside the bundle, so nothing in it says /Applications or
+  # OpenLogi.app. The agent runs from login whether the app is open or not.
+  given_openlogi "set up here"
+  given_stored "Mac app settings" "openlogi/openlogi.config.toml=from the old Mac"
+  echo "Contents/Library/LoginItems/OpenLogi Agent.app/Contents/MacOS/openlogi-agent" > "$RUNNING"
+  run apps --replace openlogi
+  [ "$status" -eq 1 ] || { echo "$output"; return 1; }
+  assert_contains "$output" "OpenLogi: it is running"
+  assert_equal "$(cat "$LOGI")" "set up here" "OpenLogi's file"
 }
 
 @test "apps: --save stores such an app's file" {

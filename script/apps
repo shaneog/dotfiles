@@ -58,7 +58,10 @@ APPS_ASK="${APPS_ASK:-}"
 #   by hand  what no script can do, said when the app has just been restored
 APPS=(
 	"istat-menus|iStat Menus.app|iStat Menus|com.bjango.istatmenus.menubar.7|ismp7||Let it install its helper when it asks, and enter the licence, which 1Password holds."
-	"openlogi|OpenLogi.app|OpenLogi.app|~/.config/openlogi/config.toml||Privacy_Accessibility|Tick OpenLogi under Accessibility, and under Input Monitoring further down the same list."
+	# OpenLogi's agent is started by a path inside the bundle, so the bundle's
+	# name is not in its command line. The bare word is in all three of its
+	# processes.
+	"openlogi|OpenLogi.app|OpenLogi|~/.config/openlogi/config.toml||Privacy_Accessibility|Tick OpenLogi under Accessibility, and under Input Monitoring further down the same list."
 	"rectangle|Rectangle.app|Rectangle.app|com.knollsoft.Rectangle||Privacy_Accessibility|Tick Rectangle under Accessibility, and check Launch on login in its settings."
 )
 
