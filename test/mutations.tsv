@@ -101,6 +101,8 @@ config/git/config	s|conflictStyle = zdiff3|conflictStyle = diff3|	test/static/li
 .gitignore	s|^config/tmux/plugins$|config/*|	test/static/lint.bats	nobody has added shows as untracked	a new tool's config is ignored, so it is never linked and nothing says so
 .gitignore	s|^ssh/\*$|ssh/known_hosts|	test/static/lint.bats	cannot be added by accident	a key copied into ssh/ can be committed to a public repo
 .gitignore	s|^!ssh/config$|# gone|	test/static/lint.bats	cannot be added by accident	an ignore rule swallows a file the repo tracks
+.gitignore	s|^config/openlogi/\*$|# gone|	test/static/lint.bats	cannot be added by accident	OpenLogi's earlier copies of its config can be committed to a public repo
+.gitignore	s|^!config/openlogi/config.toml$|# gone|	test/static/lint.bats	cannot be added by accident	the ignore rule swallows the OpenLogi config, so it is never linked
 config/tmux/tmux.conf	s|^setw -g window-status-format " #I #W#F "|setw -g window-status-format " #I #W "|	test/integration/tmux.bats	a window with activity	an alerting window looks like every other window
 config/tmux/tmux.conf	s|^setw -g window-status-format " #I #W#F "|setw -g window-status-format "#[fg=colour11,bg=colour8] #I #W#F "|	test/integration/tmux.bats	a window with activity	an inline colour shadows the alert style again
 config/tmux/tmux.conf	s|#W#{?window_zoomed_flag, Z,}|#W|	test/integration/tmux.bats	a zoomed pane	a zoomed pane leaves no trace in the status line

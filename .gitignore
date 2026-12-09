@@ -28,6 +28,12 @@ config/homebrew/trust.json*
 # Karabiner snapshots karabiner.json here by itself; git history does that job
 config/karabiner/automatic_backups/
 
+# openlogi
+# One file is ours. OpenLogi keeps its locks beside it, and up to five earlier
+# copies of it, which can hold what was taken out of it before a commit.
+config/openlogi/*
+!config/openlogi/config.toml
+
 # zsh
 config/zsh/.zcompdump
 config/zsh/**/*.zwc*

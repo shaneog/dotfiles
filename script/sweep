@@ -88,6 +88,7 @@ excluded() {
 	case "$1" in
 		config/git/ignore)              echo "ignore patterns, not behaviour" ;;
 		config/karabiner/karabiner.json) echo "JSON: no comment syntax to mutate with" ;;
+		config/openlogi/config.toml)    echo "mouse settings, which only the mouse can show" ;;
 		*.md|*.txt|*.json)              echo "not executable config" ;;
 		*)                              echo "" ;;
 	esac

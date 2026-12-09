@@ -363,6 +363,8 @@ load '../helpers/common'
     ssh/id_ed25519 ssh/id_ed25519.pub ssh/known_hosts ssh/config-local \
     config/gh/hosts.yml config/homebrew/trust.json config/homebrew/trust.json.lock \
     config/karabiner/automatic_backups/karabiner_20260101.json \
+    config/openlogi/agent.lock config/openlogi/config.toml.lock \
+    config/openlogi/config.toml.backup.1 config/openlogi/config.toml.v10.bak \
     config/tmux/plugins/tpm/tpm config/zsh/.zcompdump config/zsh/.zcmpdump-host \
     config/zsh/lib/git.zsh.zwc config/zsh/.zshrc.zwc.old
   do
