@@ -28,6 +28,7 @@ setup() {
   LOG="$BATS_TEST_TMPDIR/calls"
   RUNNING="$BATS_TEST_TMPDIR/running"
   INPUT="$BATS_TEST_TMPDIR/typed"
+  LOGI="$AHOME/.config/openlogi/config.toml"
   mkdir -p "$AHOME" "$STUBS" "$PREFS" "$OP_STORE" "$OPENED" "$TMP" \
     "$APPS/Rectangle.app" "$APPS/iStat Menus.app"
   guard_home "$AHOME"
@@ -317,6 +318,70 @@ ISTAT="com.bjango.istatmenus.menubar.7"
   assert_contains "$output" "iStat Menus: by hand"
   refute_contains "$(cat "$LOG")" "op "
   refute_contains "$(cat "$LOG")" "defaults import"
+}
+
+# ------------------------------------------------- an app that keeps a file
+
+# OpenLogi's settings are a file of its own and not a preferences domain. It is
+# installed for these tests alone, so the ones above go on being about two
+# apps. With no argument it has never been opened: no file, and no directory
+# for one.
+given_openlogi() {  # what its file holds
+  mkdir -p "$APPS/OpenLogi.app"
+  [ $# -gt 0 ] || return 0
+  mkdir -p "$(dirname "$LOGI")"
+  printf '%s\n' "$1" > "$LOGI"
+}
+
+@test "apps: an app that keeps a file of its own is given it, where it has no directory yet" {
+  given_openlogi
+  given_stored "Mac app settings" "openlogi/openlogi.config.toml=from the old Mac"
+  run apps openlogi
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  assert_equal "$(cat "$LOGI")" "from the old Mac" "OpenLogi's file"
+  assert_contains "$output" "OpenLogi: settings restored"
+  assert_contains "$output" "OpenLogi: by hand: Tick OpenLogi under Accessibility"
+  refute_contains "$(cat "$LOG")" "defaults import"
+  assert_no_scratch
+}
+
+@test "apps: such an app is set up once its file is there, and is then left alone" {
+  given_openlogi
+  run apps --check openlogi
+  [ "$status" -eq 1 ] || { echo "$output"; return 1; }
+  assert_contains "$output" "OpenLogi: no settings yet"
+
+  given_openlogi "set up here"
+  run apps --check openlogi
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  assert_contains "$output" "OpenLogi: has settings"
+
+  given_stored "Mac app settings" "openlogi/openlogi.config.toml=from the old Mac"
+  run apps openlogi
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  assert_equal "$(cat "$LOGI")" "set up here" "OpenLogi's file"
+  assert_contains "$output" "script/apps --replace openlogi"
+  refute_contains "$(cat "$LOG")" "op "
+}
+
+@test "apps: --replace on such an app keeps the file it had" {
+  given_openlogi "set up here"
+  given_stored "Mac app settings" "openlogi/openlogi.config.toml=from the old Mac"
+  run apps --replace openlogi
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  assert_equal "$(cat "$LOGI")" "from the old Mac" "OpenLogi's file"
+  assert_equal "$(cat "$AHOME/.local/share/dotfiles/apps/openlogi.config.toml")" "set up here" \
+    "the copy of what it had"
+}
+
+@test "apps: --save stores such an app's file" {
+  given_openlogi "set up here"
+  run apps --save openlogi
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  assert_contains "$output" "Stored in \"Mac app settings\": OpenLogi"
+  assert_equal "$(stored doc0 "openlogi/openlogi.config.toml")" "set up here" "what is stored"
+  refute_contains "$(cat "$LOG")" "defaults export"
+  assert_no_scratch
 }
 
 # ------------------------------------------------------------------------- save

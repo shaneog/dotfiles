@@ -198,12 +198,16 @@ script/identity	s|^git config --file "$scratch" user.name "$name" \\|printf "[us
 script/identity	s|^    -\*)        usage ;;|    -*)        : ;;|	test/unit/identity.bats	does not know is refused	a mistyped option is ignored and the run goes ahead
 script/apps	s|^.*elif has_settings .. \[ -z "$REPLACE" \]; then| elif false; then|	test/unit/apps.bats	already has settings is left alone	an app that was already set up has its settings written over
 script/apps	s|^running() { .*|running() { false; }|	test/unit/apps.bats	beneath an app that is running	settings are imported beneath a running app, which writes its own back
-script/apps	s|^.*defaults export "$domain" "$BACKUP_DIR/$domain.plist"|:|	test/unit/apps.bats	keeps what was there	--replace keeps no copy of what it replaced
+script/apps	s|^.*copy_out "$place" "$BACKUP_DIR"|:|	test/unit/apps.bats	keeps what was there	--replace keeps no copy of what it replaced
 script/apps	s|^person() { .*|person() { true; }|	test/unit/apps.bats	such an app is left for later	an app is opened to import with nobody there to confirm it
 script/apps	s|^person() { .*|person() { true; }|	test/unit/apps.bats	by-hand step is said and nothing is opened	apps and panes are opened with nobody there
 script/apps	s|^.*if \[ "$count" -gt 1 \]; then|if false; then|	test/unit/apps.bats	two documents of the same name	one of two documents is used without saying which
-script/apps	s@defaults import \(.*\) .. failed=1@defaults import \1@	test/unit/apps.bats	could not be written are not called restored	an import that failed is reported as restored
-script/apps	s|^.*defaults read "$domain" >/dev/null 2>&1 .. return 0|return 0|	test/unit/apps.bats	names an installed app with no settings	every installed app counts as set up
+script/apps	s@copy_in \(.*\) .. failed=1@copy_in \1@	test/unit/apps.bats	could not be written are not called restored	an import that failed is reported as restored
+script/apps	s|^.*exists "$place" .. return 0|return 0|	test/unit/apps.bats	names an installed app with no settings	every installed app counts as set up
+script/apps	s|^.*\[ -f "$(path_of "$1")" \]$|true|	test/unit/apps.bats	is set up once its file is there	an app that keeps a file counts as set up before it has one, so a new Mac never gets it
+script/apps	s|^.*mkdir -p "$(dirname "$(path_of "$1")")" \\$|true \\|	test/unit/apps.bats	where it has no directory yet	an app that was never opened cannot be given its file
+script/apps	s|^.*.. cp "$2/$(kept_as "$1")" "$(path_of "$1")"|\&\& true|	test/unit/apps.bats	where it has no directory yet	an app is told its file was restored when nothing was written
+script/apps	s|^.*cp "$(path_of "$1")" "$2/$(kept_as "$1")"|true|	test/unit/apps.bats	stores such an app's file	an app's file is called stored and is not in the document
 script/apps	s|^.*tar -xzf "$SCRATCH/stored.tgz" -C "$SCRATCH/stored" .. {|false \&\& {|	test/unit/apps.bats	keeps what is stored for an app this Mac does not have	saving from one Mac drops the apps it does not have
 script/apps	s|^.*\*".$EXPORT") ;;|*) ;;|	test/unit/apps.bats	not the app's export	any file at all is stored as an app's export
 script/apps	s|^trap '\[ -z "$SCRATCH" \] .. rm -rf "$SCRATCH"' EXIT|:|	test/unit/apps.bats	given the stored ones	every app's settings are left behind in a temporary directory
