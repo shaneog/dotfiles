@@ -1,0 +1,67 @@
+# Run a command with sudo back on its password, then put Touch ID back.
+#
+# Some scripts collect the sudo password once and hand it to every later sudo
+# themselves -- system-setup's Ansible does, through `sudo -S`. With Touch ID in
+# the way, each of those sudos asks for a fingerprint first, so a run that
+# should need a password once needs someone at the keyboard throughout.
+# Moving sudo_local aside puts sudo back to the macOS default for as long as the
+# command runs.
+#
+# usage: without-touch-id <command> [args...]
+
+emulate -L zsh
+setopt local_traps
+
+local pam=${PAM_SUDO_LOCAL:-/etc/pam.d/sudo_local}
+local aside=$pam.without-touch-id
+
+if (( ! $# )); then
+  print -ru2 "usage: without-touch-id <command> [args...]"
+  return 2
+fi
+
+# Nothing to turn off -- no Touch ID line, or no sudo_local at all, as on Linux.
+if ! grep -qs '^auth.*pam_tid' $pam; then
+  "$@"
+  return
+fi
+
+# A run killed outright leaves its copy behind. Which file is current is then a
+# guess, so refuse rather than overwrite either.
+if [[ -e $aside ]]; then
+  print -ru2 "without-touch-id: $aside is left from an earlier run; put it back first"
+  return 1
+fi
+
+sudo mv $pam $aside || return
+
+# Keep this terminal's sudo ticket alive. The command may run far longer than
+# sudo remembers a ticket, and with Touch ID off, putting the file back would
+# then need the password typed. -n never prompts: the loop just ends if the
+# ticket goes. Its output goes nowhere, so nothing waiting on this shell's
+# output also waits on it.
+( while sudo -n -v; do sleep ${WITHOUT_TOUCH_ID_KEEPALIVE:-60}; done ) >/dev/null 2>&1 &!
+local keeper=$!
+
+# Put the file back on any way out: the command finishing, failing, or being
+# interrupted. An interrupt only returns; leaving the function is what runs the
+# EXIT trap, so the restore happens exactly once whichever way it went.
+#
+# The values are written into the trap now rather than read when it fires: by
+# then this function's locals are gone, and an empty $pam would leave Touch ID
+# off and the keepalive running for good.
+#
+# If something wrote a new sudo_local meanwhile -- script/macos, say -- it is
+# kept, and the old copy left for a person to look at.
+local recreated="without-touch-id: $pam was recreated while this ran; $aside is left as it was"
+trap "
+  pkill -P $keeper 2>/dev/null; kill $keeper 2>/dev/null
+  if [[ -e ${(q)pam} ]]; then
+    print -ru2 -- ${(q)recreated}
+  else
+    sudo -n mv ${(q)aside} ${(q)pam} 2>/dev/null || sudo mv ${(q)aside} ${(q)pam}
+  fi
+" EXIT
+trap 'return 130' INT TERM
+
+"$@"

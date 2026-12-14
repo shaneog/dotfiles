@@ -64,7 +64,7 @@ unlink_whole_directory() {  # directory in the clone, its link in $HOME, tracked
     # an unmatched pattern is left as it was written
     [ -e "$entry" ] || [ -L "$entry" ] || continue
     name="${entry##*/}"
-    if printf '%s\n' "$3" | grep -qxF -- "$name"
+    if grep -qxF -- "$name" <<< "$3"
     then
       continue
     fi
