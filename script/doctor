@@ -79,12 +79,6 @@ check_directory() {  # top-level directory name
     BROKEN=$((BROKEN + 1))
     return
   fi
-  # script/setup hands an ~/.ssh that holds a private key to whatever manages
-  # it, and links nothing there. That is a decision, not a missing link.
-  if [ "$1" = "ssh" ] && ls "$target"/id_* >/dev/null 2>&1; then
-    ok "$(tilde "$target") holds a private key and is managed elsewhere, so nothing is linked there"
-    return
-  fi
   while IFS= read -r entry; do
     [ -n "$entry" ] || continue
     check_link "$source/$entry" "$target/$entry"
@@ -98,6 +92,26 @@ check_link "$DOTFILESDIR/config/zsh/.zshenv" "$HOME/.zshenv"
 check_directory config
 check_directory ssh
 [ "$BROKEN" -gt 0 ] || ok "all $LINKED links point into the clone"
+
+# ~/.ssh/config is the machine's own file, and reads ours through an Include at
+# its top. Below a Host or Match line it would apply only to those hosts, and a
+# link would hand every tool that writes there a way into the clone.
+ssh_config="$HOME/.ssh/config"
+ssh_include="Include ~/.ssh/dotfiles.conf"
+if [ -L "$ssh_config" ]; then
+  fail "$(tilde "$ssh_config") is a link, so what other tools write there lands where it points: script/setup"
+elif [ ! -f "$ssh_config" ]; then
+  fail "$(tilde "$ssh_config") is missing, so ssh never reads ~/.ssh/dotfiles.conf: script/setup"
+else
+  case "$(awk -v inc="$ssh_include" '
+      $0 == inc { print (scoped ? "late" : "first"); found = 1; exit }
+      tolower($1) ~ /^(host|match)$/ { scoped = 1 }
+      END { if (!found) print "absent" }' "$ssh_config")" in
+    first) ok "$(tilde "$ssh_config") reads ~/.ssh/dotfiles.conf before any Host or Match" ;;
+    late)  fail "$(tilde "$ssh_config") reads ~/.ssh/dotfiles.conf only under a Host or Match line: move \"$ssh_include\" above them" ;;
+    *)     fail "$(tilde "$ssh_config") does not read ~/.ssh/dotfiles.conf: script/setup" ;;
+  esac
+fi
 
 # ------------------------------------------------------------------------ clone
 

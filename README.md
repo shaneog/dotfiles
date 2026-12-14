@@ -107,7 +107,8 @@ make apps
 into 1Password in the first place.
 
 Two more files are yours to fill in on a machine that needs them, and neither
-is required: `~/.ssh/config-local` and `~/.zshrc.local`.
+is required: `~/.ssh/config`, which `script/setup` starts with one line that
+reads the shared settings, and `~/.zshrc.local`.
 [Where the files live][local] says what each is for.
 
 ## Update

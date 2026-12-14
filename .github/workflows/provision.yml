@@ -61,7 +61,9 @@ jobs:
           for entry in $(git ls-files -- config | cut -d/ -f2 | sort -u); do
             [ "$HOME_UNDER_TEST/.config/$entry" -ef "$PWD/config/$entry" ]
           done
-          [ "$HOME_UNDER_TEST/.ssh/config" -ef "$PWD/ssh/config" ]
+          [ "$HOME_UNDER_TEST/.ssh/dotfiles.conf" -ef "$PWD/ssh/dotfiles.conf" ]
+          [ ! -L "$HOME_UNDER_TEST/.ssh/config" ]
+          [ "$(head -1 "$HOME_UNDER_TEST/.ssh/config")" = "Include ~/.ssh/dotfiles.conf" ]
           [ "$HOME_UNDER_TEST/.Brewfile" -ef "$PWD/Brewfile" ]
 
       - name: An externally managed shell setup is left alone
@@ -211,7 +213,7 @@ jobs:
         run: |
           set -x
           [ ! -e "$HOME_UNDER_TEST/.dotfiles" ]
-          for link in .zshenv .Brewfile .config/zsh .config/nvim .ssh/config; do
+          for link in .zshenv .Brewfile .config/zsh .config/nvim .ssh/dotfiles.conf; do
             [ ! -L "$HOME_UNDER_TEST/$link" ] || {
               echo "$link survived as a dangling link"; exit 1; }
           done
@@ -312,7 +314,8 @@ jobs:
           [ "$HOME_UNDER_TEST/.zshenv" -ef "$HOME_UNDER_TEST/.dotfiles/config/zsh/.zshenv" ]
           [ ! -L "$HOME_UNDER_TEST/.config" ]
           [ "$HOME_UNDER_TEST/.config/zsh" -ef "$HOME_UNDER_TEST/.dotfiles/config/zsh" ]
-          [ "$HOME_UNDER_TEST/.ssh/config" -ef "$HOME_UNDER_TEST/.dotfiles/ssh/config" ]
+          [ "$HOME_UNDER_TEST/.ssh/dotfiles.conf" -ef "$HOME_UNDER_TEST/.dotfiles/ssh/dotfiles.conf" ]
+          [ "$(head -1 "$HOME_UNDER_TEST/.ssh/config")" = "Include ~/.ssh/dotfiles.conf" ]
           [ "$HOME_UNDER_TEST/.Brewfile" -ef "$HOME_UNDER_TEST/.dotfiles/Brewfile" ]
 
       - name: It applied the macOS defaults

@@ -360,7 +360,7 @@ load '../helpers/common'
   # --no-index asks about the rules alone, whatever the index holds.
   local path
   for path in \
-    ssh/id_ed25519 ssh/id_ed25519.pub ssh/known_hosts ssh/config-local \
+    ssh/id_ed25519 ssh/id_ed25519.pub ssh/known_hosts ssh/config-local ssh/config \
     config/gh/hosts.yml config/homebrew/trust.json config/homebrew/trust.json.lock \
     config/karabiner/automatic_backups/karabiner_20260101.json \
     config/tmux/plugins/tpm/tpm config/zsh/.zcompdump config/zsh/.zcmpdump-host \

@@ -6,9 +6,12 @@
 # script: Brewfile, config and ssh. Brewfile becomes ~/.Brewfile. config and ssh
 # become real directories -- ~/.config and ~/.ssh -- holding one link for each
 # entry git tracks directly beneath them: ~/.config/nvim, ~/.config/zsh,
-# ~/.ssh/config. Everything else in those directories belongs to whichever tool
-# wrote it, and stays outside the clone, where deleting or publishing the repo
-# cannot reach it.
+# ~/.ssh/dotfiles.conf. Everything else in those directories belongs to
+# whichever tool wrote it, and stays outside the clone, where deleting or
+# publishing the repo cannot reach it.
+#
+# ~/.ssh/config is one of those: the machine's own file, which reads ours
+# through an Include line this script puts at its top.
 #
 # Anything already at a target path is moved aside rather than deleted, and the
 # externally managed shell files -- ~/.profile, ~/.bashrc, ~/.zprofile, ~/.zshrc
@@ -89,16 +92,6 @@ link_directory() {  # top-level directory name
     unlink_whole_directory "$source" "$target" "$entries"
     created=1
   else
-    # Never take over the files in an ~/.ssh that holds a private key. Where
-    # something else manages ssh -- a corporate setup, say -- its config is
-    # what names that key, and moving it aside breaks authentication until it
-    # is put back.
-    if [ "$1" = "ssh" ] && ls "$target"/id_* >/dev/null 2>&1
-    then
-      echo "$target holds a private key and is managed elsewhere, leaving it alone"
-      return 0
-    fi
-
     if [ ! -d "$target" ]
     then
       if [ -e "$target" ] || [ -L "$target" ]
@@ -137,7 +130,63 @@ link_directory ssh
 # .zprofile/.zshrc rather than replaced.
 link_into "$DOTFILESDIR/config/zsh/.zshenv" "$HOME/.zshenv"
 
-# Set up ssh/config-local, if it doesn't exist
-if [ ! -f "$HOME/.ssh/config-local" ]; then
-  echo "# Machine specific SSH config file" > "$HOME/.ssh/config-local"
+# ~/.ssh/config belongs to the machine, and reads ours through one line at its
+# top. Whatever else manages ssh writes its hosts into that file; were it a link
+# into the clone, they would be written into a public repo, by any tool that
+# came along after this script had run. ssh keeps the first value it sees for
+# each keyword, so ours win over anything below the line, and a line above it
+# overrides ours.
+SSH_CONFIG="$HOME/.ssh/config"
+SSH_INCLUDE="Include ~/.ssh/dotfiles.conf"
+
+# first, late (under a Host or Match, so only for those hosts), or absent
+ssh_include_state() {
+  awk -v inc="$SSH_INCLUDE" '
+    $0 == inc { print (scoped ? "late" : "first"); found = 1; exit }
+    tolower($1) ~ /^(host|match)$/ { scoped = 1 }
+    END { if (!found) print "absent" }
+  ' "$SSH_CONFIG"
+}
+
+# Earlier versions linked ~/.ssh/config itself into the clone. That link held
+# nothing of its own; anything else there is somebody's, and is moved aside.
+if [ -L "$SSH_CONFIG" ]
+then
+  if [ "$(readlink "$SSH_CONFIG")" = "$DOTFILESDIR/ssh/config" ]
+  then
+    rm "$SSH_CONFIG"
+  else
+    move_aside "$SSH_CONFIG"
+  fi
+fi
+
+if [ ! -e "$SSH_CONFIG" ]
+then
+  ( umask 077; printf '%s\n' "$SSH_INCLUDE" > "$SSH_CONFIG" )
+  echo "$SSH_CONFIG created, reading ~/.ssh/dotfiles.conf"
+else
+  case "$(ssh_include_state)" in
+    first)
+      echo "$SSH_CONFIG reads ~/.ssh/dotfiles.conf (unchanged)" ;;
+    late)
+      echo "!!! $SSH_CONFIG has \"$SSH_INCLUDE\" under a Host or Match line, so it" \
+        "applies only to those hosts. Move it above them." >&2 ;;
+    absent)
+      # Written in place, so the file keeps its owner and mode, and whatever
+      # manages it still finds its own lines where it left them.
+      cp -p "$SSH_CONFIG" "$SSH_CONFIG.bak.$STAMP"
+      { printf '%s\n\n' "$SSH_INCLUDE"; cat "$SSH_CONFIG.bak.$STAMP"; } > "$SSH_CONFIG"
+      echo "$SSH_CONFIG now reads ~/.ssh/dotfiles.conf first (was $SSH_CONFIG.bak.$STAMP)" ;;
+  esac
+fi
+
+# ~/.ssh/config-local was where machine-specific settings went, and nothing
+# reads it now: they go above the Include line instead. Say so, rather than
+# letting its settings stop applying in silence.
+if [ -f "$HOME/.ssh/config-local" ] &&
+  grep -qvE '^[[:space:]]*(#|$)' "$HOME/.ssh/config-local" &&
+  ! grep -qxF "Include ~/.ssh/config-local" "$SSH_CONFIG"
+then
+  echo "!!! $HOME/.ssh/config-local is no longer read. Move its settings into" \
+    "$SSH_CONFIG, above \"$SSH_INCLUDE\"." >&2
 fi

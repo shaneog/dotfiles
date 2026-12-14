@@ -14,9 +14,9 @@ config/tmux/tmux.conf	s|@prefix_highlight_prefix_prompt '#{prefix}'|@prefix_high
 config/tmux/tmux.conf	s|#{prefix_highlight}||	test/integration/tmux.bats	carries the placeholder	status-left loses the plugin's placeholder
 config/tmux/tmux.conf	s|^%if .*COLORTERM.*|%if 1|	test/integration/tmux.bats	24-bit color is declared only	tmux sends 24-bit escapes to a terminal that only claims 256 colours
 config/tmux/tmux.conf	s|^set -as terminal-features ",\*:RGB"|# gone|	test/integration/tmux.bats	24-bit color is declared only	a terminal that claims 24-bit colour is given 256
-ssh/config	s|    IdentityAgent SSH_AUTH_SOCK||	test/static/ssh.bats	inbound ssh session	an inbound session loses its forwarded agent
-ssh/config	s|${SSH_CONNECTION:+set}|${SSH_CONNECTION:-set}|	test/static/ssh.bats	local session still uses	every session counts as inbound, so 1Password's agent is never asked
-ssh/config	s|ControlPath ~/.ssh/cm-%C|ControlPath /tmp/ssh-%r@%h:%p.socket|	test/static/ssh.bats	shared-connection socket	the control socket goes back to a directory anyone can write to
+ssh/dotfiles.conf	s|    IdentityAgent SSH_AUTH_SOCK||	test/static/ssh.bats	inbound ssh session	an inbound session loses its forwarded agent
+ssh/dotfiles.conf	s|${SSH_CONNECTION:+set}|${SSH_CONNECTION:-set}|	test/static/ssh.bats	local session still uses	every session counts as inbound, so 1Password's agent is never asked
+ssh/dotfiles.conf	s|ControlPath ~/.ssh/cm-%C|ControlPath /tmp/ssh-%r@%h:%p.socket|	test/static/ssh.bats	shared-connection socket	the control socket goes back to a directory anyone can write to
 config/zsh/lib/node.zsh	s|^if (( \$+functions\[nvm\]|if false \&\& (( $+functions[nvm]|	test/unit/guards.bats	defers entirely	our layer stops handing node over
 config/zsh/lib/completion.zsh	s|^zstyle ':completion:\*:\*:\*:\*:\*' menu select|# removed|	test/integration/startup.bats	completion styling is ours	the completion styling disappears
 script/audit	s|^strip_comments() { grep -vE "\^\[\[:space:\]\]\*#"; }|strip_comments() { cat; }|	test/unit/audit.bats	prose mentioning	the audit reads comments as invocations
@@ -90,7 +90,12 @@ config/zsh/autoload/without-touch-id	s|^if \[\[ -e $aside \]\]; then|if false; t
 config/zsh/autoload/without-touch-id	s|  if \[\[ -e ${(q)pam} \]\]; then|  if false; then|	test/unit/without_touch_id.bats	recreated meanwhile	a sudo_local written meanwhile is replaced
 test/helpers/common.bash	s@/tmp/\*|/private/var/folders/\*|/var/folders/\*) return 0@*) return 0@	test/unit/harness.bats	guard_home refuses anything outside a temp directory	the harness would accept the real home
 script/setup	s|^link_into "$DOTFILESDIR/config/zsh/.zshenv" "$HOME/.zshenv"|&; ln -sfv "$HOME/.config/zsh/.zshrc" "$HOME/.zshrc"|	test/integration/setup.bats	never creates the four externally managed shell files	setup takes over a file the base layer owns
-script/setup	s|^    if \[ "$1" = "ssh" \] && ls "$target"/id_\* >/dev/null 2>&1|    if false|	test/integration/setup.bats	leaves an ssh directory holding a private key alone	a managed ssh config is moved aside and replaced by ours
+script/setup	s|^  ( umask 077; printf|  ( printf|	test/integration/setup.bats	a new ~/.ssh/config is the machine's own	a new ssh config is readable by everyone
+script/setup	s|{ printf '%s\\n\\n' "$SSH_INCLUDE"; cat "$SSH_CONFIG.bak.$STAMP"; }|cat "$SSH_CONFIG.bak.$STAMP"|	test/integration/setup.bats	reads ours first	an existing ssh config never reads ours
+script/setup	s|^    $0 == inc { print (scoped ? "late" : "first")|    $0 == inc { print "first"|	test/integration/setup.bats	below a Host line is reported	an Include that applies to one host only passes as reading ours
+script/setup	s|^    rm "$SSH_CONFIG"$|    true|	test/integration/setup.bats	by an earlier setup becomes a file	a link left by an earlier setup is written through, into the clone
+script/setup	s|^if \[ -f "$HOME/.ssh/config-local" \] \&\&|if false \&\&|	test/integration/setup.bats	config-local with settings in it is reported	config-local's settings stop applying, and nothing says so
+script/setup	s|^  grep -qvE '^\[\[:space:\]\]\*(#\|\$)' "$HOME/.ssh/config-local" \&\&|  true \&\&|	test/integration/setup.bats	nothing in it but comments	the config-local setup used to write is reported as holding settings
 script/setup	s|^    move_aside "$2"|    true|	test/integration/setup.bats	moves aside an entry of the same name	an existing entry is not moved aside before linking
 script/setup	s|^  if \[ -L "$2" \] && \[ "$2" -ef "$1" \]|  if false|	test/integration/setup.bats	is idempotent	a correct link is moved aside and rebuilt on every run
 script/setup	s|git -C "$DOTFILESDIR" ls-files -- "$1" \| cut -d/ -f2|ls -A "$DOTFILESDIR/$1"|	test/integration/setup.bats	does not link what git does not track	whatever is lying in the clone gets linked, tracked or not
@@ -107,7 +112,7 @@ config/git/config	s|^  gpgSign = true|  gpgSign = false|	test/static/lint.bats	a
 config/git/config	s|conflictStyle = zdiff3|conflictStyle = diff3|	test/static/lint.bats	merge conflict shows only	a conflict repeats the lines both sides agree on
 .gitignore	s|^config/tmux/plugins$|config/*|	test/static/lint.bats	nobody has added shows as untracked	a new tool's config is ignored, so it is never linked and nothing says so
 .gitignore	s|^ssh/\*$|ssh/known_hosts|	test/static/lint.bats	cannot be added by accident	a key copied into ssh/ can be committed to a public repo
-.gitignore	s|^!ssh/config$|# gone|	test/static/lint.bats	cannot be added by accident	an ignore rule swallows a file the repo tracks
+.gitignore	s|^!ssh/dotfiles.conf$|# gone|	test/static/lint.bats	cannot be added by accident	an ignore rule swallows a file the repo tracks
 config/tmux/tmux.conf	s|^setw -g window-status-format " #I #W#F "|setw -g window-status-format " #I #W "|	test/integration/tmux.bats	a window with activity	an alerting window looks like every other window
 config/tmux/tmux.conf	s|^setw -g window-status-format " #I #W#F "|setw -g window-status-format "#[fg=colour11,bg=colour8] #I #W#F "|	test/integration/tmux.bats	a window with activity	an inline colour shadows the alert style again
 config/tmux/tmux.conf	s|#W#{?window_zoomed_flag, Z,}|#W|	test/integration/tmux.bats	a zoomed pane	a zoomed pane leaves no trace in the status line
@@ -176,7 +181,9 @@ script/doctor	s@^elif ! command -v defaults >/dev/null 2>&1; then@elif false; th
 script/doctor	s|^    fail "$(tilde "$2") is not a link to|    : "|	test/unit/doctor.bats	pulled and never linked	a missing link is found and not reported
 script/doctor	s|^  if \[ -L "$2" \] && \[ "$2" -ef "$1" \]; then|  if [ -e "$2" ]; then|	test/unit/doctor.bats	gone, or points somewhere else	anything at a link path counts as the link
 script/doctor	s|^  if \[ -L "$target" \] && \[ "$target" -ef "$source" \]; then|  if false; then|	test/unit/doctor.bats	whole directory is one failure	a whole-directory link is reported as every entry missing
-script/doctor	s|^  if \[ "$1" = "ssh" \] && ls "$target"/id_\* >/dev/null 2>&1; then|  if false; then|	test/unit/doctor.bats	holds a private key	an ssh directory setup leaves alone is called broken
+script/doctor	s|^    first) ok|    first\|late) ok|	test/unit/doctor.bats	below a Host line is a failure	an Include that applies to one host only passes
+script/doctor	s|^if \[ -L "$ssh_config" \]; then|if false; then|	test/unit/doctor.bats	ssh config that is a link	an ssh config that is a link into the clone passes
+script/doctor	s|^    \*)     fail "$(tilde "$ssh_config") does not read|    *)     ok "$(tilde "$ssh_config") does not read|	test/unit/doctor.bats	does not read ours is a failure	an ssh config that never reads ours passes
 script/doctor	s@^remote="$(GIT_TERMINAL_PROMPT=0 git ls-remote origin refs/heads/main 2>/dev/null | cut -f1)"@git fetch -q origin 2>/dev/null; remote="$(git rev-parse origin/main 2>/dev/null)"@	test/unit/doctor.bats	changes nothing	doctor fetches, so it writes to the clone
 script/doctor	s@^  warn "behind origin/main, which has moved to.*@  ok "level"@	test/unit/doctor.bats	warns, without fetching	a clone behind origin reports as level
 script/doctor	s|^if \[ -f "$HOME/.gitconfig-user" \]; then|if true; then|	test/unit/doctor.bats	no ~/.gitconfig-user	a machine git cannot sign on reports as healthy

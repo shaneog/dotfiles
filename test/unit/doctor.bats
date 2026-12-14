@@ -30,7 +30,7 @@ setup() {
   echo "# ours" > "$FIX/config/zsh/.zshenv"
   echo "-- ours" > "$FIX/config/nvim/init.lua"
   echo "# ours" > "$FIX/config/starship.toml"
-  echo "# ours" > "$FIX/ssh/config"
+  echo "# ours" > "$FIX/ssh/dotfiles.conf"
   printf "brew 'fzf'\ncask '1password'\n" > "$FIX/Brewfile"
   printf '#!/bin/sh\necho "33 of 33 settings applied, 0 not"\n' > "$FIX/script/macos"
   printf '#!/bin/sh\necho "  Rectangle: has settings"\n' > "$FIX/script/apps"
@@ -205,14 +205,34 @@ snapshot() {
   refute_contains "$output" "~/.config/nvim is not a link"
 }
 
-@test "doctor: an ssh directory that holds a private key is not called broken" {
-  # script/setup links nothing into one, so nothing is missing from it.
-  rm "$DHOME/.ssh/config"
-  : > "$DHOME/.ssh/id_ed25519"
+@test "doctor: an ssh config that reads ours first passes" {
   run doctor
   [ "$status" -eq 0 ] || { echo "$output"; return 1; }
-  assert_contains "$output" "~/.ssh holds a private key and is managed elsewhere"
-  assert_contains "$output" "0 failures"
+  assert_contains "$output" "ok    ~/.ssh/config reads ~/.ssh/dotfiles.conf before any Host or Match"
+}
+
+@test "doctor: an ssh config that does not read ours is a failure" {
+  echo "Host managed.example" > "$DHOME/.ssh/config"
+  run doctor
+  [ "$status" -eq 1 ] || { echo "$output"; return 1; }
+  assert_contains "$output" "FAIL  ~/.ssh/config does not read ~/.ssh/dotfiles.conf: script/setup"
+}
+
+@test "doctor: an Include below a Host line is a failure" {
+  # It would apply to that block's hosts and no others.
+  printf 'Host managed.example\nInclude ~/.ssh/dotfiles.conf\n' > "$DHOME/.ssh/config"
+  run doctor
+  [ "$status" -eq 1 ] || { echo "$output"; return 1; }
+  assert_contains "$output" "only under a Host or Match line"
+}
+
+@test "doctor: an ssh config that is a link is a failure" {
+  # What another tool writes to it would land wherever it points.
+  rm "$DHOME/.ssh/config"
+  ln -s "$FIX/ssh/dotfiles.conf" "$DHOME/.ssh/config"
+  run doctor
+  [ "$status" -eq 1 ] || { echo "$output"; return 1; }
+  assert_contains "$output" "FAIL  ~/.ssh/config is a link"
 }
 
 @test "doctor: a clone behind origin/main warns, without fetching" {
