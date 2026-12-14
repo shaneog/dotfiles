@@ -157,6 +157,11 @@
         <h3>Re-run after an upgrade</h3>
         <p>After <code>brew upgrade pam-reattach</code>, run <code>script/macos</code> again to refresh the copy. <code>script/macos --check</code> reports when it has fallen behind.</p>
       </li>
+      <li class="card">
+        <span class="card-num">Long scripts</span>
+        <h3>Off for one command</h3>
+        <p>Some setup scripts ask for the password once and hand it to every later <code>sudo</code> themselves. Touch ID gets in the way of that, asking for a fingerprint each time. <code>without-touch-id</code> followed by the command runs it with the password prompt back, then turns Touch ID on again however the command ends.</p>
+      </li>
     </ul>
 
     <h2 id="public">A public repository with nothing to hide</h2>
