@@ -422,8 +422,8 @@ THEME_NAME="Gotham"
 THEME_FILE="$(cd "$(dirname "$0")" && pwd -P)/init/$THEME_NAME.terminal"
 
 profile_installed() {
-	defaults read com.apple.Terminal "Window Settings" 2>/dev/null \
-		| grep -qE "^[[:space:]]+\"?$THEME_NAME\"? ="
+	grep -qE "^[[:space:]]+\"?$THEME_NAME\"? =" \
+		<<< "$(defaults read com.apple.Terminal "Window Settings" 2>/dev/null)"
 }
 
 if [ "$(launchctl managername 2>/dev/null)" != "Aqua" ]; then

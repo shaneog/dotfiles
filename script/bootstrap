@@ -127,7 +127,7 @@ run_dotfile_scripts() {
 }
 
 [ "$USER" = "root" ] && abort "Run bootstrap as yourself, not root."
-groups | grep -qE "\b(admin)\b" || abort "Add $USER to the admin group."
+grep -qE "\b(admin)\b" <<< "$(groups)" || abort "Add $USER to the admin group."
 
 # Prevent sleeping during script execution, as long as the machine is on AC power
 caffeinate -s -w $$ &

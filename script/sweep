@@ -184,9 +184,9 @@ for file in $(candidates); do
 			''|[[:space:]]) continue ;;
 			"$prefix"*|" "*"$prefix"*) : ;;
 		esac
-		printf '%s' "$line" | grep -qE "^[[:space:]]*($prefix|$)" && continue
-		printf '%s' "$line" | grep -q '\\[[:space:]]*$' && continue
-		[ "$n" -gt 1 ] && /usr/bin/sed -n "$((n - 1))p" "$file" | grep -q '\\[[:space:]]*$' && continue
+		grep -qE "^[[:space:]]*($prefix|$)" <<< "$line" && continue
+		grep -q '\\[[:space:]]*$' <<< "$line" && continue
+		[ "$n" -gt 1 ] && grep -q '\\[[:space:]]*$' <<< "$(/usr/bin/sed -n "$((n - 1))p" "$file")" && continue
 
 		grep -q "^$file	$n	" "$OUT" 2>/dev/null && continue
 

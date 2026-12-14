@@ -134,7 +134,7 @@ command_line_tools_dir() {
 }
 
 [ "$USER" = "root" ] && abort "Run bootstrap as yourself, not root."
-groups | grep -qE "\b(admin)\b" || abort "Add $USER to the admin group."
+grep -qE "\b(admin)\b" <<< "$(groups)" || abort "Add $USER to the admin group."
 
 # A home set up by an older script/setup has ~/.config and ~/.ssh as links to
 # the clone's whole directories, so everything any tool keeps under them is
