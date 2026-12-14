@@ -30,7 +30,7 @@
     </section>
 
     <h2 id="symlinks">Signposts, not copies</h2>
-    <p>Tools expect their settings in fixed places: git looks in <code>~/.config/git</code>, SSH looks in <code>~/.ssh/config</code>. Copying files there would mean two versions that drift apart. So <code>script/setup</code> creates <strong>symlinks</strong> instead.</p>
+    <p>Tools expect their settings in fixed places: git looks in <code>~/.config/git</code>, Neovim looks in <code>~/.config/nvim</code>. Copying files there would mean two versions that drift apart. So <code>script/setup</code> creates <strong>symlinks</strong> instead.</p>
 
     <div class="callout">
       <p class="callout-title">In plain words</p>
@@ -93,13 +93,13 @@
         <p class="linkmap-group">~/.ssh/ <small>a real folder, private to this Mac</small></p>
         <ul class="linkmap">
           <li class="seq">
-            <span class="chip home">~/.ssh/config <small>a signpost</small></span>
+            <span class="chip home">~/.ssh/dotfiles.conf <small>a signpost</small></span>
             <span class="wire" role="img" aria-label="points to"></span>
-            <span class="chip">~/.dotfiles/ssh/config <small>SSH settings</small></span>
+            <span class="chip">~/.dotfiles/ssh/dotfiles.conf <small>SSH settings</small></span>
           </li>
           <li class="seq stays">
-            <span class="chip">~/.ssh/known_hosts, config-local <small>real files</small></span>
-            <span class="note">The servers this Mac has met, and its private hosts. They stay here.</span>
+            <span class="chip">~/.ssh/config, known_hosts <small>real files</small></span>
+            <span class="note">This Mac's own SSH config, whose first line reads the signpost, and the servers this Mac has met. They stay here.</span>
           </li>
         </ul>
       </div>
@@ -147,11 +147,11 @@
             <p>Setup reports “unchanged” and moves on. Running it twice changes nothing.</p>
           </div>
           <div class="aside-case">
-            <h3><code>~/.ssh</code> holds a private key</h3>
+            <h3><code>~/.ssh/config</code> is already there</h3>
             <div class="slot">
-              <span class="chip tone-orange seq">~/.ssh <small>left exactly as it is</small></span>
+              <span class="chip tone-orange seq">~/.ssh/config <small>one line added at the top</small></span>
             </div>
-            <p>If <code>~/.ssh</code> contains an <code>id_…</code> key file, something else manages SSH on this Mac. Setup leaves the whole folder alone.</p>
+            <p>It is never replaced by a signpost. Setup adds <code>Include ~/.ssh/dotfiles.conf</code> as its first line, keeps a dated copy of the file as it was, and leaves every other line where it is. Whatever else writes to it, such as a managed setup adding its own hosts, writes to this Mac's file and never into the repository.</p>
           </div>
         </div>
       </div>
@@ -178,7 +178,7 @@ config/zsh/.zcompdump
 
 <span class="dim"># ssh/ holds one file of ours, and everything else is turned away</span>
 ssh/*
-!ssh/config</code></pre>
+!ssh/dotfiles.conf</code></pre>
 
     <div class="callout note">
       <p class="callout-title">Good to know</p>
@@ -195,7 +195,7 @@ ssh/*
         </thead>
         <tbody>
           <tr><td><code>~/.gitconfig-user</code></td><td><code>config/git/config</code></td><td>Your name, email and signing key. Required, and the only file you create yourself: by hand, or with <code>make identity</code>.</td></tr>
-          <tr><td><code>~/.ssh/config-local</code></td><td><code>ssh/config</code></td><td>Hosts only this Mac knows about. Setup creates it empty. It is read first, so it wins.</td></tr>
+          <tr><td><code>~/.ssh/config</code></td><td><code>ssh/dotfiles.conf</code></td><td>Hosts only this Mac knows about. Setup starts it with one line that reads the shared settings. SSH keeps the first value it sees, so a line above that one wins over the shared settings, and a line below it can only add to them.</td></tr>
           <tr><td><code>~/.zshrc.local</code></td><td><code>config/zsh/.zshrc</code></td><td>Shell tweaks for this Mac only. Optional, and read last, so it has the final word.</td></tr>
         </tbody>
       </table>

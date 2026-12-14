@@ -31,7 +31,7 @@ make_clone() {
   echo "# ours" > "$CLONE/config/zsh/.zshenv"
   echo "-- ours" > "$CLONE/config/nvim/init.lua"
   echo "# ours" > "$CLONE/config/starship.toml"
-  echo "# ours" > "$CLONE/ssh/config"
+  echo "# ours" > "$CLONE/ssh/dotfiles.conf"
   echo "# ours" > "$CLONE/Brewfile"
   git -C "$CLONE" init -q
   git -C "$CLONE" add -A
@@ -192,39 +192,93 @@ snapshot() {
   run_setup
   [ ! -L "$FAKE_HOME/.ssh" ] || { echo "~/.ssh is a link"; return 1; }
   assert_equal "$(mode_of "$FAKE_HOME/.ssh")" "drwx------" "the mode of ~/.ssh"
-  [ -L "$FAKE_HOME/.ssh/config" ]
-  [ "$FAKE_HOME/.ssh/config" -ef "$REPO/ssh/config" ]
+  [ -L "$FAKE_HOME/.ssh/dotfiles.conf" ]
+  [ "$FAKE_HOME/.ssh/dotfiles.conf" -ef "$REPO/ssh/dotfiles.conf" ]
 }
 
-@test "creates an ssh config-local for machine-specific overrides" {
+@test "a new ~/.ssh/config is the machine's own file, and reads ours" {
   run_setup
-  [ -f "$FAKE_HOME/.ssh/config-local" ]
-  [ ! -e "$REPO/ssh/config-local" ] || { echo "it was written into the clone"; return 1; }
+  [ ! -L "$FAKE_HOME/.ssh/config" ] || { echo "~/.ssh/config is a link"; return 1; }
+  assert_equal "$(cat "$FAKE_HOME/.ssh/config")" "Include ~/.ssh/dotfiles.conf"
+  assert_equal "$(mode_of "$FAKE_HOME/.ssh/config")" "-rw-------" "the mode of ~/.ssh/config"
 }
 
-@test "keeps what is already in ~/.ssh, and its mode" {
+@test "an existing ~/.ssh/config keeps its lines and mode, and reads ours first" {
+  # What another tool manages there -- a corporate setup's hosts, say -- stays
+  # where it is. The Include goes above it: a line under a Host or Match would
+  # apply only to that block's hosts.
   mkdir -p "$FAKE_HOME/.ssh"
-  chmod 750 "$FAKE_HOME/.ssh"
-  echo "example.com ssh-ed25519 AAAA" > "$FAKE_HOME/.ssh/known_hosts"
-  echo "Host old" > "$FAKE_HOME/.ssh/config"
+  printf 'Host managed.example\n  User someone\n' > "$FAKE_HOME/.ssh/config"
+  chmod 644 "$FAKE_HOME/.ssh/config"
   run_setup
-  assert_equal "$(cat "$FAKE_HOME/.ssh/known_hosts")" "example.com ssh-ed25519 AAAA"
-  assert_equal "$(cat "$FAKE_HOME"/.ssh/config.bak.*)" "Host old"
-  [ "$FAKE_HOME/.ssh/config" -ef "$REPO/ssh/config" ]
-  assert_equal "$(mode_of "$FAKE_HOME/.ssh")" "drwxr-x---" "the mode of ~/.ssh"
+  run_setup
+  assert_equal "$(head -1 "$FAKE_HOME/.ssh/config")" "Include ~/.ssh/dotfiles.conf"
+  assert_equal "$(grep -c '^Include ~/.ssh/dotfiles.conf$' "$FAKE_HOME/.ssh/config")" "1" \
+    "Include lines after two runs"
+  assert_contains "$(cat "$FAKE_HOME/.ssh/config")" "$(printf 'Host managed.example\n  User someone')"
+  assert_equal "$(mode_of "$FAKE_HOME/.ssh/config")" "-rw-r--r--" "the mode of ~/.ssh/config"
+  assert_equal "$(cat "$FAKE_HOME"/.ssh/config.bak.*)" "$(printf 'Host managed.example\n  User someone')"
 }
 
-@test "leaves an ssh directory holding a private key alone" {
-  # Where something else manages ssh -- a corporate setup, say -- its config is
-  # what names the key, and moving that aside breaks authentication until it
-  # is restored.
-  mkdir -p "$FAKE_HOME/.ssh"
-  printf 'PRIVATE KEY\n' > "$FAKE_HOME/.ssh/id_ed25519"
-  echo "managed elsewhere" > "$FAKE_HOME/.ssh/config"
+@test "what another tool writes to ~/.ssh/config never reaches the clone" {
+  # The reason the file is the machine's own: a link into the clone hands every
+  # later writer -- a managed setup, an installer adding its Include -- a way
+  # into a public repo.
+  make_clone
   run_setup
-  [ ! -L "$FAKE_HOME/.ssh/config" ] || { echo "setup replaced a managed ssh config"; return 1; }
-  [ "$(cat "$FAKE_HOME/.ssh/id_ed25519")" = "PRIVATE KEY" ]
-  [ "$(cat "$FAKE_HOME/.ssh/config")" = "managed elsewhere" ]
+  printf 'Host internal.example\n  User someone\n' >> "$FAKE_HOME/.ssh/config"
+  assert_equal "$(cat "$CLONE/ssh/dotfiles.conf")" "# ours" "the clone's ssh config"
+  assert_equal "$(git -C "$CLONE" diff --name-only -- ssh; git -C "$CLONE" ls-files --others -- ssh)" "" \
+    "what changed or appeared under the clone's ssh/"
+}
+
+@test "an Include below a Host line is reported, and the file left as it is" {
+  mkdir -p "$FAKE_HOME/.ssh"
+  printf 'Host managed.example\n  User someone\nInclude ~/.ssh/dotfiles.conf\n' > "$FAKE_HOME/.ssh/config"
+  local before; before="$(cat "$FAKE_HOME/.ssh/config")"
+  run --separate-stderr bash -c 'cd "$1" && HOME="$2" ./script/setup' _ "$REPO" "$FAKE_HOME"
+  [ "$status" -eq 0 ] || { echo "$stderr"; return 1; }
+  assert_contains "$stderr" "applies only to those hosts"
+  assert_equal "$(cat "$FAKE_HOME/.ssh/config")" "$before"
+}
+
+@test "a ~/.ssh/config linked into the clone by an earlier setup becomes a file" {
+  make_clone
+  mkdir -p "$FAKE_HOME/.ssh"
+  # As earlier versions made it: to the clone's resolved path, and now dangling,
+  # since the file it named has been renamed.
+  ln -s "$(cd "$CLONE" && pwd -P)/ssh/config" "$FAKE_HOME/.ssh/config"
+  run_setup
+  [ ! -L "$FAKE_HOME/.ssh/config" ] || { echo "~/.ssh/config is still a link"; return 1; }
+  assert_equal "$(cat "$FAKE_HOME/.ssh/config")" "Include ~/.ssh/dotfiles.conf"
+  [ ! -e "$CLONE/ssh/config" ] || { echo "setup wrote through the link into the clone"; return 1; }
+  run ls -d "$FAKE_HOME"/.ssh/config.bak.*
+  [ "$status" -ne 0 ] || { echo "kept a copy of a link that held nothing: $output"; return 1; }
+}
+
+@test "a ~/.ssh/config linked anywhere else is moved aside" {
+  mkdir -p "$FAKE_HOME/.ssh"
+  echo "Host theirs" > "$FAKE_HOME/theirs"
+  ln -s "$FAKE_HOME/theirs" "$FAKE_HOME/.ssh/config"
+  run_setup
+  [ ! -L "$FAKE_HOME/.ssh/config" ] || { echo "~/.ssh/config is still a link"; return 1; }
+  [ "$(cat "$FAKE_HOME"/.ssh/config.bak.*)" = "Host theirs" ] || { echo "the link was not kept"; return 1; }
+  assert_equal "$(cat "$FAKE_HOME/theirs")" "Host theirs" "what the link pointed at"
+}
+
+@test "a config-local with settings in it is reported, since nothing reads it" {
+  mkdir -p "$FAKE_HOME/.ssh"
+  printf '# a comment\nHost local\n' > "$FAKE_HOME/.ssh/config-local"
+  run --separate-stderr bash -c 'cd "$1" && HOME="$2" ./script/setup' _ "$REPO" "$FAKE_HOME"
+  assert_contains "$stderr" "config-local is no longer read"
+  assert_equal "$(cat "$FAKE_HOME/.ssh/config-local")" "$(printf '# a comment\nHost local')"
+}
+
+@test "a config-local with nothing in it but comments is not reported" {
+  mkdir -p "$FAKE_HOME/.ssh"
+  echo "# Machine specific SSH config file" > "$FAKE_HOME/.ssh/config-local"
+  run --separate-stderr bash -c 'cd "$1" && HOME="$2" ./script/setup' _ "$REPO" "$FAKE_HOME"
+  refute_contains "$stderr" "config-local"
 }
 
 # ------------------------------------------------- from the whole-directory layout
@@ -243,13 +297,13 @@ snapshot() {
   assert_equal "$(cat "$FAKE_HOME/.ssh/config-local")" "Host local"
   assert_equal "$(ls -A "$CLONE/config" | tr '\n' ' ')" "nvim starship.toml zsh " \
     "the clone's config directory"
-  assert_equal "$(ls -A "$CLONE/ssh")" "config" "the clone's ssh directory"
+  assert_equal "$(ls -A "$CLONE/ssh")" "dotfiles.conf" "the clone's ssh directory"
   [ ! -L "$FAKE_HOME/.config/some-other-tool" ] \
     || { echo "another tool's directory was linked into the clone"; return 1; }
 
   # Ours: still in the clone, and reached through a link each.
   local entry
-  for entry in .config/nvim .config/starship.toml .config/zsh .ssh/config; do
+  for entry in .config/nvim .config/starship.toml .config/zsh .ssh/dotfiles.conf; do
     [ -L "$FAKE_HOME/$entry" ] || { echo "$entry is not a link"; return 1; }
     [ "$FAKE_HOME/$entry" -ef "$CLONE/${entry#.}" ] \
       || { echo "$entry points somewhere else"; return 1; }
@@ -273,12 +327,11 @@ snapshot() {
 }
 
 @test "an ssh key that had been kept in the clone moves out with everything else" {
-  # The private-key rule is about an ~/.ssh somebody else manages. One that is
-  # a link into the clone is ours to rearrange, key or no key.
+  # A key is the worst thing to leave inside a clone of a public repo.
   make_whole_directory_home
   printf 'PRIVATE KEY\n' > "$FAKE_HOME/.ssh/id_ed25519"
   run_setup
   assert_equal "$(cat "$FAKE_HOME/.ssh/id_ed25519")" "PRIVATE KEY"
   [ ! -e "$CLONE/ssh/id_ed25519" ] || { echo "the key is still in the clone"; return 1; }
-  [ "$FAKE_HOME/.ssh/config" -ef "$CLONE/ssh/config" ]
+  [ "$FAKE_HOME/.ssh/dotfiles.conf" -ef "$CLONE/ssh/dotfiles.conf" ]
 }

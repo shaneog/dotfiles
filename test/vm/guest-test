@@ -78,7 +78,9 @@ say "the dotfiles were cloned and linked from ~/.dotfiles"
 [ "$HOME/.zshenv"   -ef "$HOME/.dotfiles/config/zsh/.zshenv" ] || die ".zshenv is wrong"
 [ -d "$HOME/.config" ] && [ ! -L "$HOME/.config" ]             || die ".config is not a directory of its own"
 [ "$HOME/.config/zsh" -ef "$HOME/.dotfiles/config/zsh" ]       || die ".config/zsh is wrong"
-[ "$HOME/.ssh/config" -ef "$HOME/.dotfiles/ssh/config" ]       || die ".ssh/config is wrong"
+[ "$HOME/.ssh/dotfiles.conf" -ef "$HOME/.dotfiles/ssh/dotfiles.conf" ] || die ".ssh/dotfiles.conf is wrong"
+[ ! -L "$HOME/.ssh/config" ] && [ "$(head -1 "$HOME/.ssh/config")" = "Include ~/.ssh/dotfiles.conf" ] \
+  || die ".ssh/config does not read ~/.ssh/dotfiles.conf first"
 [ "$HOME/.Brewfile" -ef "$HOME/.dotfiles/Brewfile" ]           || die ".Brewfile is wrong"
 
 say "the Brewfile's formulae are installed"

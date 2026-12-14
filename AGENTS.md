@@ -18,7 +18,7 @@ loads afterwards and wins where it should.
   paths a managed setup creates are excluded through `.git/info/exclude` rather
   than `.gitignore`, so internal names never reach a tracked file.
 - **No private keys on disk, ever.** SSH auth and commit signing both go through
-  1Password's agent. (OrbStack's loopback-only key is the one allowed exception.) `ssh/config` sets `IdentityAgent` for processes that never
+  1Password's agent. (OrbStack's loopback-only key is the one allowed exception.) `ssh/dotfiles.conf` sets `IdentityAgent` for processes that never
   sourced a shell; `lib/1password.zsh` exports `SSH_AUTH_SOCK` for agent clients
   that never read `ssh_config`. Both are needed; neither replaces the other.
 
@@ -35,6 +35,10 @@ loads afterwards and wins where it should.
   `config/` and `ssh/`. Other tools' state stays out of the clone, so the index
   is the list of what is ours: a new tool's config has to be `git add`ed before
   `script/setup` will link it.
+- **A file other tools write to is never a link into the clone.** A managed
+  setup adds its hosts to `~/.ssh/config`, and a write through a link lands in
+  a public repo. So `~/.ssh/config` is the machine's own file, and reads
+  `ssh/dotfiles.conf` through an `Include` that `script/setup` puts at its top.
 - **zsh plugins are Homebrew formulae.** The `Brewfile` installs them, and the
   lib file that wants one sources it from `$HOMEBREW_PREFIX/share`, guarded on
   the file being there. No shell fetches anything, so a first shell needs no
@@ -207,5 +211,5 @@ dependency that "must" have been inert wasn't.
 - `~/.gitconfig-user` is required and untracked — git ignores a missing include
   silently, so nothing says so until a commit fails to sign. It is the only file a new
   machine has to be given, by hand or by `make identity` from 1Password:
-  `script/setup` writes `~/.ssh/config-local` when it is absent, and
+  `script/setup` writes `~/.ssh/config` when it is absent, and
   `~/.zshrc.local` is sourced only if it exists.

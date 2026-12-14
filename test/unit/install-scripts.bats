@@ -185,10 +185,10 @@ MACOS
   mkdir -p "$IHOME/.dotfiles/config/zsh" "$IHOME/.dotfiles/ssh" "$IHOME/elsewhere"
   mkdir -p "$IHOME/.config/some-other-tool" "$IHOME/.ssh"
   : > "$IHOME/.dotfiles/config/zsh/.zshenv"
-  : > "$IHOME/.dotfiles/ssh/config"
+  : > "$IHOME/.dotfiles/ssh/dotfiles.conf"
   : > "$IHOME/.dotfiles/Brewfile"
   ln -s "$IHOME/.dotfiles/config/zsh" "$IHOME/.config/zsh"
-  ln -s "$IHOME/.dotfiles/ssh/config" "$IHOME/.ssh/config"
+  ln -s "$IHOME/.dotfiles/ssh/dotfiles.conf" "$IHOME/.ssh/dotfiles.conf"
   ln -s "$IHOME/.dotfiles/Brewfile" "$IHOME/.Brewfile"
   # Through .config rather than straight into the clone, as older installs have it.
   ln -s "$IHOME/.config/zsh/.zshenv" "$IHOME/.zshenv"
@@ -204,7 +204,7 @@ MACOS
 
   [ ! -e "$IHOME/.dotfiles" ]
   local link
-  for link in .zshenv .Brewfile .config/zsh .ssh/config; do
+  for link in .zshenv .Brewfile .config/zsh .ssh/dotfiles.conf; do
     [ ! -L "$IHOME/$link" ] || { echo "$link survived as a dangling link"; return 1; }
   done
   [ -L "$IHOME/.kept" ]             || { echo "a link to somewhere else was removed"; return 1; }

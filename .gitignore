@@ -9,7 +9,7 @@
 # ssh: one file is ours. Everything else is turned away, so that `git add`
 # passes over a key copied here by mistake.
 ssh/*
-!ssh/config
+!ssh/dotfiles.conf
 
 # tmux: tpm clones the plugins here
 config/tmux/plugins

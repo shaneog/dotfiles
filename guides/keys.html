@@ -49,7 +49,7 @@
         <div class="relay">
           <div class="relay-node seq tone-muted"><strong>ssh</strong><span>You connect to a server, or push to GitHub.</span></div>
           <span class="wire seq" role="img" aria-label="then"></span>
-          <div class="relay-node seq tone-cyan"><strong>ssh/config</strong><span>“For every host, ask the 1Password agent.”</span></div>
+          <div class="relay-node seq tone-cyan"><strong>ssh/dotfiles.conf</strong><span>“For every host, ask the 1Password agent.”</span></div>
           <span class="wire seq" role="img" aria-label="then"></span>
           <div class="relay-node seq"><strong>1Password</strong><span>Asks you to approve, with Touch ID where it is set up, then answers the server's challenge with the key.</span></div>
           <span class="wire seq" role="img" aria-label="then"></span>
@@ -93,7 +93,7 @@
           <tr><th>Where</th><th>What it sets</th><th>Who it is for</th></tr>
         </thead>
         <tbody>
-          <tr><td><code>ssh/config</code></td><td><code>IdentityAgent</code>, for every host</td><td>Anything that runs <code>ssh</code>, including apps that were never started from a shell.</td></tr>
+          <tr><td><code>ssh/dotfiles.conf</code></td><td><code>IdentityAgent</code>, for every host</td><td>Anything that runs <code>ssh</code>, including apps that were never started from a shell.</td></tr>
           <tr><td><code>config/zsh/lib/1password.zsh</code></td><td>The <code>SSH_AUTH_SOCK</code> variable</td><td>Tools that talk to an agent directly and never read the SSH config file.</td></tr>
         </tbody>
       </table>
@@ -106,7 +106,7 @@
 
     <h3>The rest of the SSH settings</h3>
     <ul>
-      <li><strong>This Mac's own hosts come first.</strong> <code>~/.ssh/config-local</code> is included at the top, because SSH keeps the first value it sees for each setting.</li>
+      <li><strong>This Mac's SSH config stays its own.</strong> <code>~/.ssh/config</code> is a real file whose first line reads these settings. A managed setup that adds its own hosts there writes to this Mac, never into the public repository, and its hosts still get the 1Password agent. SSH keeps the first value it sees for each setting, so a line above that first one overrides these settings.</li>
       <li><strong>Connections are shared.</strong> While one connection to a server is open, a second one reuses it and opens instantly.</li>
       <li><strong>Short network drops are forgiven.</strong> A connection survives about five minutes of silence before it gives up.</li>
       <li><strong>Unknown servers are questioned.</strong> SSH asks before trusting a server it has not seen before.</li>

@@ -6,7 +6,7 @@ setup() {
   SSH_HOME="$(mktemp -d)"
   guard_home "$SSH_HOME"
   mkdir -p "$SSH_HOME/.ssh"
-  : > "$SSH_HOME/.ssh/config-local"
+  ABOVE=""; BELOW=""
 }
 
 teardown() {
@@ -16,17 +16,26 @@ teardown() {
   return 0
 }
 
+# ~/.ssh/config as script/setup leaves it: the machine's own file, reading ours
+# through an Include at its top. $ABOVE is what this machine puts before that
+# line, to override ours; $BELOW is what another tool adds after it.
+machine_config() {
+  printf '%s\nInclude %s\n%s\n' "$ABOVE" "$REPO/ssh/dotfiles.conf" "$BELOW" > "$SSH_HOME/.ssh/config"
+}
+
 # Effective config for a host, as ssh itself resolves it (no network involved).
 # SSH_CONNECTION is cleared because the config now branches on it, and these
 # tests would otherwise report different answers when run over ssh.
 effective() {
-  env -u SSH_CONNECTION HOME="$SSH_HOME" ssh -G -F "$REPO/ssh/config" "$1" 2>/dev/null
+  machine_config
+  env -u SSH_CONNECTION HOME="$SSH_HOME" ssh -G -F "$SSH_HOME/.ssh/config" "$1" 2>/dev/null
 }
 
 # The same, as it resolves inside an inbound ssh session.
 effective_in_ssh() {
+  machine_config
   SSH_CONNECTION="1.2.3.4 22 5.6.7.8 22" HOME="$SSH_HOME" \
-    ssh -G -F "$REPO/ssh/config" "$1" 2>/dev/null
+    ssh -G -F "$SSH_HOME/.ssh/config" "$1" 2>/dev/null
 }
 
 @test "config parses and resolves" {
@@ -51,27 +60,40 @@ effective_in_ssh() {
     /^[[:space:]]*Include[[:space:]]/ { next }
     /^[[:space:]]*(Host|Match)[[:space:]]/ { block = $0; next }
     { k = tolower($1); if (seen[block "\t" k]++) print (block == "" ? "top level" : block) " -> " k }
-  ' "$REPO/ssh/config")"
+  ' "$REPO/ssh/dotfiles.conf")"
   [ -z "$dupes" ] || { echo "duplicated keywords: $dupes"; return 1; }
 }
 
-@test "config-local can override, not merely append" {
-  # The regression: with Include last, this override was ignored.
+@test "a line above the Include overrides ours, not merely appends" {
   # accept-new is used because ssh normalises "no" to "false" in -G output.
-  echo "StrictHostKeyChecking accept-new" > "$SSH_HOME/.ssh/config-local"
+  ABOVE="StrictHostKeyChecking accept-new"
   run effective example.com
   echo "$output" | grep -qx "stricthostkeychecking accept-new"
 }
 
-@test "the shipped default still applies with an empty config-local" {
+@test "the shipped default applies with nothing above the Include" {
   run effective example.com
   echo "$output" | grep -qx "stricthostkeychecking ask"
 }
 
-@test "config-local can override a Host * setting too" {
-  echo "Compression no" > "$SSH_HOME/.ssh/config-local"
+@test "a line above the Include overrides a Host * setting too" {
+  ABOVE="Compression no"
   run effective example.com
   echo "$output" | grep -qx "compression no"
+}
+
+@test "a host another tool adds below the Include keeps its own lines, and gets ours" {
+  # What a managed setup writes: a block for its own host, naming its key.
+  # IdentityFile adds to a list, so the block's key is still offered; ours win
+  # for any keyword both set.
+  BELOW="$(printf 'Host managed.example\n  User someone\n  IdentityFile ~/.ssh/managed.pub')"
+  run effective managed.example
+  echo "$output" | grep -qx "user someone" \
+    || { echo "the block's own User was lost: $(echo "$output" | grep '^user ')"; return 1; }
+  echo "$output" | grep -qx "identityfile ~/.ssh/managed.pub" \
+    || { echo "the block's key is not offered: $(echo "$output" | grep '^identityfile ')"; return 1; }
+  echo "$output" | grep -qi "^identityagent .*1password.*agent.sock" \
+    || { echo "the block's host lost 1Password's agent: $(echo "$output" | grep -i identityagent)"; return 1; }
 }
 
 @test "authentication goes through 1Password's agent, not keys on disk" {
@@ -111,8 +133,8 @@ effective_in_ssh() {
     || { echo "local sessions lost the 1Password agent: $(echo "$output" | grep -i identityagent)"; return 1; }
 }
 
-@test "config-local can still redirect the agent" {
-  echo 'IdentityAgent /tmp/some-other-agent.sock' > "$SSH_HOME/.ssh/config-local"
+@test "a line above the Include can still redirect the agent" {
+  ABOVE='IdentityAgent /tmp/some-other-agent.sock'
   run effective example.com
   echo "$output" | grep -qx "identityagent /tmp/some-other-agent.sock"
 }

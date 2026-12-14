@@ -53,7 +53,7 @@ third-party taps, so this needs two steps:
   brew trust --formula openai/tools/softnet
   brew install openai/tools/tart"
 
-free_gb="$(df -g / | awk 'NR==2 {print $4}')"
+free_gb="$(/bin/df -g / | awk 'NR==2 {print $4}')"
 [ "$free_gb" -ge 60 ] || die "need roughly 60GB free for the image, have ${free_gb}GB"
 
 WORK="$(mktemp -d)"
