@@ -110,6 +110,7 @@ script/remove	s|^            "$HOME"/.config/.\* "$HOME"/.config/\* \\$|        
 config/git/config	s|^  followTags = true|  followTag = true|	test/static/lint.bats	every git config key	a git config key becomes one git silently ignores
 config/git/config	s|^  gpgSign = true|  gpgSign = false|	test/static/lint.bats	a tag made with this git config is signed	tags go back to being unsigned
 config/git/config	s|conflictStyle = zdiff3|conflictStyle = diff3|	test/static/lint.bats	merge conflict shows only	a conflict repeats the lines both sides agree on
+test/vm/run	s|/bin/df -g|df -g|	test/static/lint.bats	BSD-only invocations name	a GNU df earlier on PATH refuses -g, and the VM run stops before it starts
 .gitignore	s|^config/tmux/plugins$|config/*|	test/static/lint.bats	nobody has added shows as untracked	a new tool's config is ignored, so it is never linked and nothing says so
 .gitignore	s|^ssh/\*$|ssh/known_hosts|	test/static/lint.bats	cannot be added by accident	a key copied into ssh/ can be committed to a public repo
 .gitignore	s|^!ssh/dotfiles.conf$|# gone|	test/static/lint.bats	cannot be added by accident	an ignore rule swallows a file the repo tracks
