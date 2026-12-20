@@ -163,9 +163,9 @@ head2 "The secret scan before each commit"
 # defined for the one command. A git that lists it lists ours beside it.
 hooks="$(git -c hook.dotfiles-doctor.event=pre-commit -c hook.dotfiles-doctor.command=true \
   hook list pre-commit 2>/dev/null)"
-if ! printf '%s\n' "$hooks" | grep -qx 'dotfiles-doctor'; then
+if ! grep -qx 'dotfiles-doctor' <<< "$hooks"; then
   warn "$(git --version 2>/dev/null) is older than 2.54 and runs no hook from its config, so nothing scans a commit for secrets"
-elif ! printf '%s\n' "$hooks" | grep -qx 'gitleaks'; then
+elif ! grep -qx 'gitleaks' <<< "$hooks"; then
   warn "git has no gitleaks hook, which config/git/config defines, so nothing scans a commit for secrets"
 elif ! command -v gitleaks >/dev/null 2>&1; then
   warn "gitleaks is not installed, so commits are made without the scan: make update"

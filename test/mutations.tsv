@@ -198,8 +198,8 @@ script/doctor	s@^remote="$(GIT_TERMINAL_PROMPT=0 git ls-remote origin refs/heads
 script/doctor	s@^  warn "behind origin/main, which has moved to.*@  ok "level"@	test/unit/doctor.bats	warns, without fetching	a clone behind origin reports as level
 script/doctor	s|^if \[ -f "$HOME/.gitconfig-user" \]; then|if true; then|	test/unit/doctor.bats	no ~/.gitconfig-user	a machine git cannot sign on reports as healthy
 script/doctor	s|^if \[ -S "$HOME/Library|if [ -e "$HOME/Library|	test/unit/doctor.bats	agent socket	any file at the socket path counts as an agent
-script/doctor	s@^if ! printf '%s\\n' "$hooks" | grep -qx 'dotfiles-doctor'; then@if false; then@	test/unit/doctor.bats	too old to read hooks	a git that runs no hook from its config is not named as the reason
-script/doctor	s@^elif ! printf '%s\\n' "$hooks" | grep -qx 'gitleaks'; then@elif false; then@	test/unit/doctor.bats	not given the gitleaks hook	a git config without the hook reports the scan as running
+script/doctor	s@^if ! grep -qx 'dotfiles-doctor' <<< "$hooks"; then@if false; then@	test/unit/doctor.bats	too old to read hooks	a git that runs no hook from its config is not named as the reason
+script/doctor	s@^elif ! grep -qx 'gitleaks' <<< "$hooks"; then@elif false; then@	test/unit/doctor.bats	not given the gitleaks hook	a git config without the hook reports the scan as running
 script/doctor	s@^elif ! command -v gitleaks >/dev/null 2>&1; then@elif false; then@	test/unit/doctor.bats	no gitleaks to run	a machine without gitleaks reports the scan as running
 script/doctor	s@hook.dotfiles-doctor.event=pre-commit@hook.dotfiles-doctor.event=pre-push@	test/unit/doctor.bats	one a real git answers	doctor asks about a hook no git lists, so every git is called too old
 script/doctor	s@^      warn "$line is in the Brewfile and not installed: make update"@      :@	test/unit/doctor.bats	this machine lacks	a declared package that is absent goes unreported
