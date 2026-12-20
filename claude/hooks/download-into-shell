@@ -1,0 +1,53 @@
+#!/bin/sh
+#
+# A Claude Code hook, run before every shell command the agent wants to run.
+# It refuses one that downloads something and hands it straight to a shell or
+# an interpreter: `curl ... | sh`, `bash <(curl ...)`, `sh -c "$(curl ...)"`.
+# What runs that way is whatever the server sent on the day, and nobody has
+# read it. The refusal says what to do instead: download it to a file, read
+# the file, run the file.
+#
+# This is a habit taken away and not a wall. It reads the command as text, so
+# it can be got around on purpose, and it can refuse a command that only
+# mentions one, a commit message say. The refusal covers that too.
+#
+# Claude Code hands the command over as JSON on stdin. Exit 2 refuses it and
+# gives stderr to the agent as the reason. Any other failure is reported to
+# the person and lets the command run, so a machine without jq is told on
+# every command that nothing is being checked.
+
+command -v jq >/dev/null 2>&1 || {
+  echo "jq is not installed, so no command is checked for a download run unread" >&2
+  exit 1
+}
+
+# One line: a pipeline may be split after its `|` or with a backslash.
+command="$(jq -r '.tool_input.command // empty | gsub("\n"; " ")')" || {
+  echo "the command did not arrive as JSON, so it was not checked" >&2
+  exit 1
+}
+
+fetch='(curl|wget)[[:space:]]'
+shell='([^[:space:]|;&()<>]*/)?(sh|bash|zsh|dash|ksh|fish)'
+interpreter='([^[:space:]|;&()<>]*/)?(python[0-9.]*|node|perl|ruby)'
+# What may stand between a `|` and the program that reads it.
+ahead='((sudo|env|command|exec|nohup|nice|time)[[:space:]]+((-[^[:space:]]+|[A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*)[[:space:]]+)*)*'
+end='[[:space:]]*($|[;&|)])'
+
+# A shell runs its stdin unless it was given a script or `-c`. An interpreter
+# runs it only with no argument at all, or `-`: `python3 -m json.tool` reads
+# stdin as data, which is most of what a download is piped into.
+piped="${fetch}.*\\|&?[[:space:]]*${ahead}(${shell}(${end}|[[:space:]]+-([^c]|\$))|${interpreter}[[:space:]]*(-[[:space:]]*)?${end})"
+# `bash <(curl ...)`, `sh -c "\$(curl ...)"`, `eval "\$(curl ...)"`, `. <(curl ...)`.
+substituted="(^|[;&|({[:space:]])(${shell}|${interpreter}|eval|source|\\.)[[:space:]][^;|]*(<\\(|\\\$\\(|\`)[[:space:]]*${ahead}${fetch}"
+
+if printf '%s\n' "$command" | grep -Eq "$piped|$substituted"; then
+  cat >&2 <<'WHY'
+Refused: this runs a download without anyone having read it. Download it to a
+file, read the file, and run the file if it does what it should. If the command
+only mentions such a pipeline, in a commit message or a search, put that text
+in a file and pass the file.
+WHY
+  exit 2
+fi
+exit 0

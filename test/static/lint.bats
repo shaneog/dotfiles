@@ -59,7 +59,7 @@ load '../helpers/common'
 
 @test "bash scripts parse and pass shellcheck" {
   local f
-  for f in "$REPO"/script/* "$REPO"/test/vm/*; do
+  for f in "$REPO"/script/* "$REPO"/test/vm/* "$REPO"/claude/hooks/*; do
     [ -f "$f" ] || continue
     case "$f" in *.terminal) continue ;; esac
     run bash -n "$f"
@@ -389,7 +389,8 @@ load '../helpers/common'
   # ...and the rules that do that do not reach what is ours.
   for path in $(git -C "$REPO" ls-files -- ssh config claude) \
     claude/skills/some-new-skill/SKILL.md claude/agents/some-new-agent.md \
-    claude/commands/some-new-command.md claude/rules/some-new-rule.md
+    claude/commands/some-new-command.md claude/rules/some-new-rule.md \
+    claude/hooks/some-new-hook
   do
     run git -C "$REPO" check-ignore -q --no-index "$path"
     [ "$status" -eq 1 ] || { echo "$path is tracked and ignored"; return 1; }
