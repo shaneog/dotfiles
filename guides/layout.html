@@ -231,8 +231,9 @@ claude/*
           <tr><th>In <code>claude/</code></th><th>What it is</th></tr>
         </thead>
         <tbody>
-          <tr><td><code>settings.json</code></td><td>Claude Code's settings on every Mac. It starts with one decision: commits and pull requests carry no “co-authored by” line and no link to the session that wrote them.</td></tr>
+          <tr><td><code>settings.json</code></td><td>Claude Code's settings on every Mac. Commits and pull requests carry no “co-authored by” line and no link to the session that wrote them, and an agent is <a href="#guard">kept away from the places secrets sit</a>.</td></tr>
           <tr><td><code>CLAUDE.md</code></td><td>Instructions Claude Code reads in every project, before the project's own.</td></tr>
+          <tr><td><code>hooks/</code></td><td>What <code>settings.json</code> has Claude Code run at a given moment. There is one: a check before every shell command.</td></tr>
           <tr><td><code>skills/</code>, <code>agents/</code>, <code>commands/</code>, <code>rules/</code></td><td>One entry for each skill, agent, command or rule to have on every Mac. A folder appears here when the first one is added.</td></tr>
         </tbody>
       </table>
@@ -242,7 +243,22 @@ claude/*
     <p>A skill written at work, for work, belongs to that Mac. If <code>~/.claude/skills</code> were one signpost to the repository's folder, every skill made anywhere would land in a public repository's working folder. So <code>~/.claude/skills</code> is a real folder, the repository's skills are signposts inside it, and one Mac's own skills sit beside them as real folders. Instructions for one Mac work the same way: put them in a file of their own under <code>~/.claude/rules/</code>.</p>
 
     <h3>Why a file that is already there is left alone</h3>
-    <p>Claude Code saves its own changes into <code>settings.json</code>, and it reads no second settings file for one Mac. A Mac that needs settings of its own therefore has to keep the real file. If setup moved it aside, it would move it aside again on every run. So in <code>~/.claude</code> setup only adds. <code>make doctor</code> lists what a Mac has kept, as a note and not as a fault.</p>
+    <p>Claude Code saves its own changes into <code>settings.json</code>, and it reads no second settings file for one Mac. A Mac that needs settings of its own therefore has to keep the real file. If setup moved it aside, it would move it aside again on every run. So in <code>~/.claude</code> setup only adds. <code>make doctor</code> lists what a Mac has kept, as a note and not as a fault. A Mac that keeps its own <code>settings.json</code> gets none of the repository's, the rules below included, until its file is moved aside.</p>
+
+    <h3 id="guard">What an agent is kept away from</h3>
+    <p>An agent opens files and runs commands by itself, and what it has read can end up somewhere else: in a log, or in a request to another service. So <code>settings.json</code> lists the places a secret usually sits, and Claude Code refuses to open them.</p>
+    <ul>
+      <li><strong>A project's <code>.env</code> files.</strong> <code>.env.example</code>, <code>.env.sample</code> and <code>.env.template</code> hold no secrets, and stay readable.</li>
+      <li><strong>Keys and tokens in the home folder.</strong> <code>~/.ssh</code>, <code>~/.aws</code>, <code>~/.kube</code>, <code>~/.npmrc</code>, <code>~/.netrc</code> and others like them, <code>~/.zshrc.local</code>, and the shell's history.</li>
+      <li><strong>1Password and the keychain.</strong> The <code>op</code> command, and the commands that read a password out of the macOS keychain.</li>
+    </ul>
+    <p>A file Claude Code may not read is one it may not write either, so it cannot create a <code>.env</code>. Make that file yourself.</p>
+    <p>A second check runs before every shell command an agent wants to run. It refuses a command that downloads something and runs it unread, such as <code>curl … | sh</code>, and tells the agent to download the file, read it, and then run it. A download piped into something that only reads it, such as <code>curl … | jq</code>, goes ahead.</p>
+
+    <div class="callout note">
+      <p class="callout-title">A habit removed, not a wall</p>
+      <p>Each rule matches the usual way of doing a thing. The file rules cover Claude Code's own tools for reading and the commands it recognises, such as <code>cat</code>. A search of a whole folder, such as <code>grep -r</code>, still shows what is in a <code>.env</code> there. So does a script the agent writes. And a command can be worded so that the second check misses it. What the rules stop is an agent wandering into a secret, or taking the quick way to run a stranger's code. The stronger protection is the one in <a href="keys.html">Keys and 1Password</a>: a secret that is not in a file cannot be read from one.</p>
+    </div>
 
     <div class="callout note">
       <p class="callout-title">Good to know</p>

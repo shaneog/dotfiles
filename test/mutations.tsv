@@ -116,10 +116,22 @@ config/git/config	s|conflictStyle = zdiff3|conflictStyle = diff3|	test/static/li
 .gitignore	s|^!ssh/config$|# gone|	test/static/lint.bats	cannot be added by accident	an ignore rule swallows a file the repo tracks
 .gitignore	s|^claude/\*$|claude/projects|	test/static/lint.bats	cannot be added by accident	a copy of Claude Code's history or sign-in can be committed to a public repo
 .gitignore	s|^!claude/skills/$|# gone|	test/static/lint.bats	cannot be added by accident	a new skill is ignored, so it is never linked and nothing says so
+.gitignore	s|^!claude/hooks/$|# gone|	test/static/lint.bats	cannot be added by accident	the hook is ignored, so it is never linked and the settings name nothing
 .gitignore	s|^claude/\*\*/settings.local.json$|# gone|	test/static/lint.bats	cannot be added by accident	a settings.local.json inside a skill can be committed
 claude/settings.json	s|"commit": "",|"commit": "Co-Authored-By: a tool",|	test/static/lint.bats	leave a commit and a pull request unsigned	Claude Code signs every commit again, on every machine
 claude/settings.json	s|^    "sessionUrl": false$|    "sessionUrl": true|	test/static/lint.bats	leave a commit and a pull request unsigned	a commit made from a remote session carries a link to it
 claude/settings.json	s|^  "attribution": {$|  "permissions": {"additionalDirectories": ["/Users/someone/work"]}, &|	test/static/lint.bats	says whose machine it was written on	a path inside one person's home is published
+claude/settings.json	s|hooks/download-into-shell|hooks/download-into-a-shell|	test/unit/claude.bats	one this repo tracks	the settings name a hook that is not there, and no command is checked
+claude/settings.json	s|"matcher": "Bash"|"matcher": "Shell"|	test/unit/claude.bats	one this repo tracks	the hook is attached to a tool Claude Code does not have
+claude/settings.json	s|"Read(//\*\*/.env)",|"Read(/.env)",|	test/unit/claude.bats	written the way Claude Code reads one	the .env rule guards ~/.claude/.env and no project's
+claude/settings.json	s|"Read(.env.\*)",|"Read(!.env.example)", &|	test/unit/claude.bats	listed after the rule	an exception listed first takes nothing out
+claude/settings.json	s|^      "Bash(op \*)",$||	test/unit/claude.bats	kept out of .env files	an agent can ask 1Password for any secret
+claude/hooks/download-into-shell	s|^  exit 2$|  exit 0|	test/unit/claude.bats	piped into a shell is refused	the hook finds the pipeline and lets it run
+claude/hooks/download-into-shell	s/ | gsub("\\n"; " ")//	test/unit/claude.bats	split over two lines	a pipeline split after its pipe is not seen as one
+claude/hooks/download-into-shell	s/|eval|source|/|/	test/unit/claude.bats	without a pipe is refused	eval and source of a download go unnoticed
+claude/hooks/download-into-shell	s/(-\[\[:space:\]\]\*)?\${end})"$/.*)"/	test/unit/claude.bats	only reads it is let through	python3 -m json.tool on a download is refused
+claude/hooks/download-into-shell	s/-(\[^c\]|\\\$))/-)/	test/unit/claude.bats	only reads it is let through	a shell given its own script with -c is refused
+claude/hooks/download-into-shell	s|^  exit 1$|  exit 2|	test/unit/claude.bats	cannot read runs	a machine without jq cannot run a command at all
 config/tmux/tmux.conf	s|^setw -g window-status-format " #I #W#F "|setw -g window-status-format " #I #W "|	test/integration/tmux.bats	a window with activity	an alerting window looks like every other window
 config/tmux/tmux.conf	s|^setw -g window-status-format " #I #W#F "|setw -g window-status-format "#[fg=colour11,bg=colour8] #I #W#F "|	test/integration/tmux.bats	a window with activity	an inline colour shadows the alert style again
 config/tmux/tmux.conf	s|#W#{?window_zoomed_flag, Z,}|#W|	test/integration/tmux.bats	a zoomed pane	a zoomed pane leaves no trace in the status line
