@@ -129,7 +129,10 @@
       <li>Fetching removes branches that were deleted on the remote.</li>
       <li>New repositories start on <code>main</code>, and diffs are shown through <span data-brew="diff-so-fancy"><code>diff-so-fancy</code></span>.</li>
       <li>A new commit message opens with a template that reminds you to say why.</li>
+      <li>Before a commit is made, in any repository on the Mac, <span data-brew="gitleaks"><code>gitleaks</code></span> reads what is staged and stops the commit if it finds a password, a key or a token. It names the file and the line, and never prints the secret.</li>
     </ul>
+    <p>When the scan is wrong, end the line it names with <code># gitleaks:allow</code>, or pass <code>--no-verify</code> for that one commit. <code>git config hook.gitleaks.enabled false</code> turns it off for one repository. A repository's own commit hook still runs beside it.</p>
+    <p>The scan needs git 2.54 or newer, which the git from Homebrew is. An older git, such as the one macOS comes with, makes the commit without scanning and says nothing. <a href="install.html#update"><code>make doctor</code></a> warns when that is the git in use, or when <code>gitleaks</code> is missing.</p>
 
     <h2 id="tmux">tmux</h2>
     <p>tmux splits one terminal window into panes and tabs, and keeps them running when the window closes. Every tmux key starts with the <strong>prefix</strong>, which is <kbd>Ctrl</kbd> <kbd>A</kbd> here. Press it, let go, then press the next key.</p>

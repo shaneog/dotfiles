@@ -114,6 +114,11 @@ script/remove	s|^            "$HOME"/.config/.\* "$HOME"/.config/\* \\$|        
 config/git/config	s|^  followTags = true|  followTag = true|	test/static/lint.bats	every git config key	a git config key becomes one git silently ignores
 config/git/config	s|^  gpgSign = true|  gpgSign = false|	test/static/lint.bats	a tag made with this git config is signed	tags go back to being unsigned
 config/git/config	s|conflictStyle = zdiff3|conflictStyle = diff3|	test/static/lint.bats	merge conflict shows only	a conflict repeats the lines both sides agree on
+config/git/config	s|^  event = pre-commit|  event = pre-push|	test/static/lint.bats	staged secret stops the commit	nothing scans a commit, and nothing says so
+config/git/config	s| --redact | |	test/static/lint.bats	staged secret stops the commit	the refusal prints the secret it found into the terminal
+config/git/config	s| --verbose"|"|	test/static/lint.bats	staged secret stops the commit	a commit is refused without a word about which file
+config/git/config	s|exit 0; }; |exit 1; }; |	test/static/lint.bats	without gitleaks a commit goes ahead	a machine without gitleaks cannot commit at all
+config/git/config	s|command -v gitleaks >/dev/null \|\| {|false \&\& {|	test/static/lint.bats	without gitleaks a commit goes ahead	a machine without gitleaks is stopped by a command that is not found
 test/vm/run	s|/bin/df -g|df -g|	test/static/lint.bats	BSD-only invocations name	a GNU df earlier on PATH refuses -g, and the VM run stops before it starts
 .gitignore	s|^config/tmux/plugins$|config/*|	test/static/lint.bats	nobody has added shows as untracked	a new tool's config is ignored, so it is never linked and nothing says so
 .gitignore	s|^ssh/\*$|ssh/known_hosts|	test/static/lint.bats	cannot be added by accident	a key copied into ssh/ can be committed to a public repo
@@ -193,6 +198,10 @@ script/doctor	s@^remote="$(GIT_TERMINAL_PROMPT=0 git ls-remote origin refs/heads
 script/doctor	s@^  warn "behind origin/main, which has moved to.*@  ok "level"@	test/unit/doctor.bats	warns, without fetching	a clone behind origin reports as level
 script/doctor	s|^if \[ -f "$HOME/.gitconfig-user" \]; then|if true; then|	test/unit/doctor.bats	no ~/.gitconfig-user	a machine git cannot sign on reports as healthy
 script/doctor	s|^if \[ -S "$HOME/Library|if [ -e "$HOME/Library|	test/unit/doctor.bats	agent socket	any file at the socket path counts as an agent
+script/doctor	s@^if ! printf '%s\\n' "$hooks" | grep -qx 'dotfiles-doctor'; then@if false; then@	test/unit/doctor.bats	too old to read hooks	a git that runs no hook from its config is not named as the reason
+script/doctor	s@^elif ! printf '%s\\n' "$hooks" | grep -qx 'gitleaks'; then@elif false; then@	test/unit/doctor.bats	not given the gitleaks hook	a git config without the hook reports the scan as running
+script/doctor	s@^elif ! command -v gitleaks >/dev/null 2>&1; then@elif false; then@	test/unit/doctor.bats	no gitleaks to run	a machine without gitleaks reports the scan as running
+script/doctor	s@hook.dotfiles-doctor.event=pre-commit@hook.dotfiles-doctor.event=pre-push@	test/unit/doctor.bats	one a real git answers	doctor asks about a hook no git lists, so every git is called too old
 script/doctor	s@^      warn "$line is in the Brewfile and not installed: make update"@      :@	test/unit/doctor.bats	this machine lacks	a declared package that is absent goes unreported
 script/doctor	s@^      || note "@      || warn "@	test/unit/doctor.bats	counted, not warned	every package a managed machine has is a warning
 script/doctor	s@^  if \[ -z "$undeclared" \]; then@  if false; then@	test/unit/doctor.bats	could not finish	a brew-drift that printed no report reads as no drift

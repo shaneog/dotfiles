@@ -3,8 +3,9 @@
 # Reports on this machine, where script/audit reports on the repo: whether the
 # links script/setup makes are intact, whether the clone is level with
 # origin/main, whether the two things only a person can supply are in place,
-# what script/macos --check and script/brew-drift have to say, and whether an
-# app is still waiting for its settings.
+# whether anything scans a commit for secrets, what script/macos --check and
+# script/brew-drift have to say, and whether an app is still waiting for its
+# settings.
 #
 #   script/doctor [--accept]
 #
@@ -150,6 +151,26 @@ if [ -S "$HOME/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock" ]
   ok "1Password's SSH agent has its socket"
 else
   fail "1Password's SSH agent has no socket: switch it on under Settings > Developer"
+fi
+
+# ------------------------------------------------------------------ secret scan
+
+head2 "The secret scan before each commit"
+# config/git/config has git run gitleaks over what is staged, and two things
+# stop that without a word: a git from before 2.54 does not read hooks from its
+# config at all, and the hook itself steps aside where gitleaks is missing.
+# Whether this git reads them is asked with a hook of this script's own,
+# defined for the one command. A git that lists it lists ours beside it.
+hooks="$(git -c hook.dotfiles-doctor.event=pre-commit -c hook.dotfiles-doctor.command=true \
+  hook list pre-commit 2>/dev/null)"
+if ! printf '%s\n' "$hooks" | grep -qx 'dotfiles-doctor'; then
+  warn "$(git --version 2>/dev/null) is older than 2.54 and runs no hook from its config, so nothing scans a commit for secrets"
+elif ! printf '%s\n' "$hooks" | grep -qx 'gitleaks'; then
+  warn "git has no gitleaks hook, which config/git/config defines, so nothing scans a commit for secrets"
+elif ! command -v gitleaks >/dev/null 2>&1; then
+  warn "gitleaks is not installed, so commits are made without the scan: make update"
+else
+  ok "gitleaks scans what is staged before each commit"
 fi
 
 # ------------------------------------------------------------------ shell files
