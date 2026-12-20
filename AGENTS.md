@@ -101,6 +101,9 @@ flags.
   first-level shell passes `SHLVL=0` and puts a stand-in `launchctl` on `PATH`.
 - **No assertion is a bare `! command`.** Bash ignores its failure unless it is
   the test's last line. Use `refute_contains`, or `if ...; then return 1; fi`.
+- **A workflow names an action by its commit**, with the release beside it:
+  `uses: owner/action@<40 hex digits> # v1.2.3`. A tag can be moved by whoever
+  owns the action. Dependabot rewrites the hash and the comment together.
 
 ## When a change is more than its diff
 

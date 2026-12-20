@@ -144,7 +144,7 @@
 
     <p>The Monday runs matter because Homebrew packages are not pinned. A tool can change on a Tuesday, and the following Monday's run is what notices.</p>
 
-    <p>The shell plugins are Homebrew packages too, so the same Monday run is what notices a new release of one. tmux's plugins install at whatever is newest. The one thing with a version written down is the set of actions the workflows themselves use, and once a month Dependabot offers the newer ones in a single pull request.</p>
+    <p>The shell plugins are Homebrew packages too, so the same Monday run is what notices a new release of one. tmux's plugins install at whatever is newest. The one thing with a version written down is the set of actions the workflows themselves use. Each is named by the exact commit it is, so what a workflow runs cannot be changed from outside this repository, and once a month Dependabot offers the newer ones in a single pull request.</p>
 
     <h2 id="habit">The habit</h2>
     <p>Before committing a change, both of these should come back clean.</p>

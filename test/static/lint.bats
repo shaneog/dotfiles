@@ -326,6 +326,19 @@ git_hooked() {
   done
 }
 
+@test "every action a workflow uses is named by its commit" {
+  # A tag is a name its owner can move, and a workflow that names one runs
+  # whatever the tag points at that day, with this repository's token. A hash
+  # names one commit for good. The release beside it is what Dependabot reads.
+  local used theirs bad
+  used="$(grep -rnE '^[[:space:]]*(- )?uses:' "$REPO/.github" --include='*.yml')"
+  theirs="$(printf '%s\n' "$used" | grep -vE 'uses: \./' || true)"
+  [ -n "$theirs" ] || { echo "found no action to check, which is a broken test"; return 1; }
+  bad="$(printf '%s\n' "$theirs" \
+    | grep -vE 'uses: [A-Za-z0-9._/-]+@[0-9a-f]{40} # v[0-9]+\.[0-9]+\.[0-9]+$' || true)"
+  [ -z "$bad" ] || { printf 'named by something that can be moved:\n%s\n' "$bad"; return 1; }
+}
+
 @test "github workflows are valid yaml and run the whole suite" {
   command -v yq >/dev/null || skip_unless_ci "yq is not installed"
   local wf="$REPO/.github/workflows/test.yml"

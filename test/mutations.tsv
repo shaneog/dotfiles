@@ -266,6 +266,8 @@ Brewfile	s|^brew 'fd'$|# gone|	test/static/guides.bats	mark as installed is in t
 .github/workflows/test.yml	s|script/mutate ${{.*$|true|	test/static/lint.bats	on a Mac where it needs one	no job is asked for the rows that need a Mac, so they are checked nowhere
 .github/workflows/test.yml	s|^        run: script/mutate$|        run: true|	test/static/lint.bats	on a Mac where it needs one	the mutation job stops running the rows
 .github/workflows/test.yml	s#github.event_name != 'schedule' && '--needs-a-mac' || ''#'--needs-a-mac'#	test/static/lint.bats	on a Mac where it needs one	no run watches every row fail on macOS any more
+.github/workflows/test.yml	s|actions/checkout@[0-9a-f]* # v7.*$|actions/checkout@v7|	test/static/lint.bats	named by its commit	a workflow runs whatever a tag points at that day
+.github/workflows/pages.yml	s|\(actions/deploy-pages@[0-9a-f]*\) # v.*$|\1|	test/static/lint.bats	named by its commit	a hash with no release beside it, which nobody can read
 .github/workflows/provision.yml	s|- uses: ./.github/actions/tools|- run: brew install direnv fzf starship|	test/static/lint.bats	through one shared step	a job goes back to a tool list of its own
 .github/workflows/test.yml	s|^      - uses: ./.github/actions/tools$|      - run: true|	test/static/lint.bats	through one shared step	the macOS jobs stop installing the tools
 config/zsh/lib/editor.zsh	s|^bindkey -e$|:|	test/integration/editor.bats	still edits with the emacs keys	a tmux pane edits with the vi keys, because EDITOR is nvim
