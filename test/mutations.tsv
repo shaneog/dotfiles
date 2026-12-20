@@ -18,6 +18,10 @@ ssh/dotfiles.conf	s|    IdentityAgent SSH_AUTH_SOCK||	test/static/ssh.bats	inbou
 ssh/dotfiles.conf	s|${SSH_CONNECTION:+set}|${SSH_CONNECTION:-set}|	test/static/ssh.bats	local session still uses	every session counts as inbound, so 1Password's agent is never asked
 ssh/dotfiles.conf	s|ControlPath ~/.ssh/cm-%C|ControlPath /tmp/ssh-%r@%h:%p.socket|	test/static/ssh.bats	shared-connection socket	the control socket goes back to a directory anyone can write to
 config/zsh/lib/node.zsh	s|^if (( \$+functions\[nvm\]|if false \&\& (( $+functions[nvm]|	test/unit/guards.bats	defers entirely	our layer stops handing node over
+config/zsh/lib/node.zsh	s|MINIMUM_RELEASE_AGE=10080|MINIMUM_RELEASE_AGE=7|	test/unit/guards.bats	for the same week	pnpm waits seven minutes, having been given npm's number of days
+config/zsh/lib/node.zsh	s|^export NPM_CONFIG_MIN_RELEASE_AGE|NPM_CONFIG_MIN_RELEASE_AGE|	test/unit/guards.bats	for the same week	the week is set in the shell and never reaches npm
+config/zsh/lib/python.zsh	s|^export UV_EXCLUDE_NEWER|UV_EXCLUDE_NEWER|	test/unit/guards.bats	uv is handed the week	the week is set in the shell and never reaches uv
+config/mise/config.toml	s|^minimum_release_age = |minimum_release = |	test/static/lint.bats	mise leaves a new release alone	a setting mise does not know leaves its default of a day in place
 config/zsh/lib/completion.zsh	s|^zstyle ':completion:\*:\*:\*:\*:\*' menu select|# removed|	test/integration/startup.bats	completion styling is ours	the completion styling disappears
 script/audit	s|^strip_comments() { grep -vE "\^\[\[:space:\]\]\*#"; }|strip_comments() { cat; }|	test/unit/audit.bats	prose mentioning	the audit reads comments as invocations
 script/audit	s|^trap 'rm -rf "$SCRATCH"' EXIT|:|	test/unit/audit.bats	TMPDIR says	each audit leaves its working directory behind

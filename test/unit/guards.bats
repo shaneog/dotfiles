@@ -46,8 +46,9 @@ probe_lib() {
 # --- node -------------------------------------------------------------------
 
 @test "node: defers entirely when the base layer wraps node" {
-  run probe_lib node.zsh 'nvm() { : }' 'print "cache=${NPM_CONFIG_CACHE:-unset}"'
-  assert_equal "$output" "cache=unset"
+  run probe_lib node.zsh 'nvm() { : }' \
+    'print "cache=${NPM_CONFIG_CACHE:-unset} wait=${NPM_CONFIG_MIN_RELEASE_AGE:-unset}${PNPM_CONFIG_MINIMUM_RELEASE_AGE:-unset}"'
+  assert_equal "$output" "cache=unset wait=unsetunset"
 }
 
 @test "node: defers when only node or npm is wrapped" {
@@ -60,6 +61,41 @@ probe_lib() {
 @test "node: keeps npm's cache under XDG when nothing else owns node" {
   run probe_lib node.zsh '' 'print "${NPM_CONFIG_CACHE:-unset}"'
   assert_equal "$output" "$FAKE_HOME/.local/share/npm"
+}
+
+@test "node: npm and pnpm leave a release alone for the same week" {
+  # What a child process is handed, which a variable that was set and never
+  # exported is not. npm counts in days and pnpm in minutes.
+  run probe_lib node.zsh '' 'env | grep -E "^P?NPM_CONFIG_MIN" | sort'
+  assert_equal "$output" "NPM_CONFIG_MIN_RELEASE_AGE=7
+PNPM_CONFIG_MINIMUM_RELEASE_AGE=10080"
+}
+
+@test "node: the pnpm on this machine reads the variable as its own setting" {
+  # A variable with a letter wrong is ignored without a word, so the tool is
+  # asked what it read. One from before pnpm had the setting cannot say.
+  local pnpm; pnpm="$(command -v pnpm)" || skip "NOT CHECKED: this machine has no pnpm to ask"
+  [ "$(PNPM_CONFIG_MINIMUM_RELEASE_AGE=1 pnpm config get minimumReleaseAge 2>/dev/null)" = 1 ] \
+    || skip "NOT CHECKED: this pnpm is from before it had minimumReleaseAge"
+  run probe_lib node.zsh '' "cd '$BATS_TEST_TMPDIR' && PATH=\"$PATH\" '$pnpm' config get minimumReleaseAge"
+  assert_equal "$output" "10080"
+}
+
+# --- python -----------------------------------------------------------------
+
+@test "python: uv is handed the week to leave a release alone for" {
+  run probe_lib python.zsh '' 'env | grep "^UV_"'
+  assert_equal "$output" "UV_EXCLUDE_NEWER=7 days"
+}
+
+@test "python: the uv on this machine reads the variable as a week" {
+  # As for pnpm: uv is asked what it resolved to, with its network off.
+  local uv; uv="$(command -v uv)" || skip "NOT CHECKED: this machine has no uv to ask"
+  : > "$BATS_TEST_TMPDIR/requirements.in"
+  run probe_lib python.zsh '' \
+    "cd '$BATS_TEST_TMPDIR' && '$uv' pip compile --offline --show-settings requirements.in 2>&1 | grep -A6 'exclude_newer:'"
+  [ -n "$output" ] || skip "NOT CHECKED: this uv does not show the settings it resolved"
+  assert_contains "$output" "7d" "what uv resolved exclude-newer to"
 }
 
 # --- common -----------------------------------------------------------------

@@ -197,6 +197,11 @@
         <h3>The right version per project</h3>
         <p>Reads a project's <code>mise.toml</code>, <code>.nvmrc</code>, <code>.node-version</code> or <code>.python-version</code> and switches Node or Python to match. It never downloads anything without being asked.</p>
       </li>
+      <li class="card tone-violet">
+        <span class="card-num">npm, pnpm, uv</span>
+        <h3>Nothing newer than a week</h3>
+        <p>A poisoned release of a package is usually found and withdrawn within days. So npm, pnpm, uv and mise leave a version alone until it is a week old, and an install takes the newest one older than that.</p>
+      </li>
       <li class="card tone-cyan">
         <span class="card-num">direnv</span>
         <h3>Variables per folder</h3>
@@ -208,6 +213,20 @@
         <p>Provides <code>docker</code>. Its Tab completions are generated from whichever version is installed.</p>
       </li>
     </ul>
+
+    <p>When the week's wait is in the way, lift it for one command:</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Tool</th><th>Without the wait</th></tr></thead>
+        <tbody>
+          <tr><td>npm</td><td><code>npm install --min-release-age=0</code></td></tr>
+          <tr><td>pnpm</td><td><code>pnpm add --config.minimumReleaseAge=0</code></td></tr>
+          <tr><td>uv</td><td><code>uv add --exclude-newer 0d</code></td></tr>
+          <tr><td>mise</td><td><code>mise install --minimum-release-age 0s</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>The shell sets the wait for npm, pnpm and uv, so it reaches whatever a terminal starts. A program that an app starts by itself never went through a shell, and gets no wait. An npm or pnpm from before the setting existed ignores it without saying so. Where a <a href="shell.html#layers">base layer</a> owns Node, npm and pnpm are left the way that layer has them.</p>
 
     <h2 id="extras">Small conveniences</h2>
     <div class="table-wrap">

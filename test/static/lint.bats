@@ -80,6 +80,15 @@ load '../helpers/common'
   [ "$status" -eq 0 ]
 }
 
+@test "mise leaves a new release alone for a week, as its config asks" {
+  # mise is asked, because a setting whose name it does not know is one it
+  # reads past, and its own default of a day would then stand.
+  command -v mise >/dev/null || skip_unless_ci "mise is not installed"
+  run env -i HOME="$BATS_TEST_TMPDIR" PATH="$PATH" \
+    MISE_GLOBAL_CONFIG_FILE="$REPO/config/mise/config.toml" mise settings get minimum_release_age
+  assert_equal "$output" "7d"
+}
+
 @test "git config parses and keeps signing wired up" {
   run git config --file "$REPO/config/git/config" --list
   [ "$status" -eq 0 ]
