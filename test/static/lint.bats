@@ -80,6 +80,15 @@ load '../helpers/common'
   [ "$status" -eq 0 ]
 }
 
+@test "mise leaves a new release alone for a week, as its config asks" {
+  # mise is asked, because a setting whose name it does not know is one it
+  # reads past, and its own default of a day would then stand.
+  command -v mise >/dev/null || skip_unless_ci "mise is not installed"
+  run env -i HOME="$BATS_TEST_TMPDIR" PATH="$PATH" \
+    MISE_GLOBAL_CONFIG_FILE="$REPO/config/mise/config.toml" mise settings get minimum_release_age
+  assert_equal "$output" "7d"
+}
+
 @test "git config parses and keeps signing wired up" {
   run git config --file "$REPO/config/git/config" --list
   [ "$status" -eq 0 ]
@@ -112,6 +121,78 @@ load '../helpers/common'
   run git_ours tag --no-sign light
   [ "$status" -eq 0 ] || { echo "$output"; return 1; }
   assert_equal "$(git_ours cat-file -t light)" "commit" "what a --no-sign tag points at"
+}
+
+# A repository with this repo's git config as the global one, and a fresh
+# private key staged in it: the one secret that can be made on the spot, so
+# that no test file has to hold something a scanner would stop.
+hook_repo() {
+  git -c hook.probe.event=pre-commit -c hook.probe.command=true hook list pre-commit 2>/dev/null \
+    | grep -qx probe || { skip_unless_ci "this git is older than 2.54 and reads no hook from its config"; return; }
+  command -v gitleaks >/dev/null || { skip_unless_ci "gitleaks is not installed"; return; }
+  command -v ssh-keygen >/dev/null || { skip_unless_ci "ssh-keygen is not installed"; return; }
+  HOOK_HOME="$BATS_TEST_TMPDIR/home"
+  HOOK_REPO="$BATS_TEST_TMPDIR/repo"
+  mkdir -p "$HOOK_HOME" "$HOOK_REPO"
+  git_hooked init -q
+  echo "nothing to see" > "$HOOK_REPO/notes"
+  git_hooked add notes
+  git_hooked commit -q -m "one"
+  ssh-keygen -q -t ed25519 -N '' -f "$HOOK_REPO/deploy-key"
+  git_hooked add deploy-key
+}
+
+git_hooked() {
+  env -i HOME="$HOOK_HOME" PATH="${HOOK_PATH:-$PATH}" GIT_CONFIG_NOSYSTEM=1 \
+    GIT_CONFIG_GLOBAL="$REPO/config/git/config" \
+    git -C "$HOOK_REPO" -c commit.gpgsign=false -c commit.template= \
+        -c user.name=tester -c user.email=tester@example.com "$@"
+}
+
+@test "a staged secret stops the commit, in a repository that has no hook of its own" {
+  hook_repo
+  [ "$(git_hooked rev-list --count HEAD)" = 1 ] || { echo "a clean commit was not made"; return 1; }
+
+  run git_hooked commit -m "two"
+  [ "$status" -ne 0 ] || { echo "the commit went through: $output"; return 1; }
+  assert_contains "$output" "deploy-key" "what the refusal names"
+  # gitleaks cuts a long line short, so the start of the key's body is what a
+  # refusal that was not redacted would show.
+  refute_contains "$output" "$(sed -n 2p "$HOOK_REPO/deploy-key" | cut -c1-40)" "the refusal"
+  assert_equal "$(git_hooked rev-list --count HEAD)" "1" "the number of commits"
+
+  # A repository's own hook still runs beside it, which a hooks directory in
+  # core.hooksPath would have stopped.
+  printf '#!/bin/sh\necho the repository hook ran\n' > "$HOOK_REPO/.git/hooks/pre-commit"
+  chmod +x "$HOOK_REPO/.git/hooks/pre-commit"
+  run git_hooked commit -m "two"
+  [ "$status" -ne 0 ] || { echo "the commit went through: $output"; return 1; }
+  assert_contains "$output" "the repository hook ran"
+}
+
+@test "the ways past the secret scan are the ones the config promises" {
+  hook_repo
+  run git_hooked commit -q --no-verify -m "two"
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  git_hooked reset -q --soft HEAD~1
+
+  git_hooked config hook.gitleaks.enabled false
+  run git_hooked commit -q -m "two"
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  assert_equal "$(git_hooked rev-list --count HEAD)" "2" "the number of commits"
+}
+
+@test "without gitleaks a commit goes ahead, and says nothing scanned it" {
+  hook_repo
+  # A PATH holding git alone: the hook's own shell is the one git was built
+  # with, and gitleaks cannot be hidden from a PATH that has its directory.
+  local bin="$BATS_TEST_TMPDIR/bin"
+  mkdir -p "$bin"
+  ln -s "$(command -v git)" "$bin/git"
+  HOOK_PATH="$bin" run git_hooked commit -m "two"
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  assert_contains "$output" "gitleaks is not installed, so nothing scanned this commit"
+  assert_equal "$(git_hooked rev-list --count HEAD)" "2" "the number of commits"
 }
 
 @test "a merge conflict shows only the lines that differ" {
@@ -243,6 +324,19 @@ load '../helpers/common'
     run yq -e '.permissions | keys | length == 1' "$wf"
     [ "$status" -eq 0 ] || { echo "$(basename "$wf") grants more than contents"; return 1; }
   done
+}
+
+@test "every action a workflow uses is named by its commit" {
+  # A tag is a name its owner can move, and a workflow that names one runs
+  # whatever the tag points at that day, with this repository's token. A hash
+  # names one commit for good. The release beside it is what Dependabot reads.
+  local used theirs bad
+  used="$(grep -rnE '^[[:space:]]*(- )?uses:' "$REPO/.github" --include='*.yml')"
+  theirs="$(printf '%s\n' "$used" | grep -vE 'uses: \./' || true)"
+  [ -n "$theirs" ] || { echo "found no action to check, which is a broken test"; return 1; }
+  bad="$(printf '%s\n' "$theirs" \
+    | grep -vE 'uses: [A-Za-z0-9._/-]+@[0-9a-f]{40} # v[0-9]+\.[0-9]+\.[0-9]+$' || true)"
+  [ -z "$bad" ] || { printf 'named by something that can be moved:\n%s\n' "$bad"; return 1; }
 }
 
 @test "github workflows are valid yaml and run the whole suite" {
@@ -438,6 +532,7 @@ load '../helpers/common'
     # Pass 1: git s own list. Entries with a <placeholder> become patterns.
     NR == FNR {
       key = tolower($1)
+      if (key ~ /^hook\./) reads_hooks = 1
       if (key ~ /[<*]/) {
         gsub(/\./, "\\.", key); gsub(/<[^>]*>/, "[^.]+", key); gsub(/\*/, "[^.]+", key)
         pat[++np] = "^" key "$"
@@ -472,6 +567,9 @@ load '../helpers/common'
         k = substr(line, 1, RLENGTH); sub(/[ \t]*=$/, "", k)
         full = section "." tolower(k)
         if (full in known || allowed(full)) next
+        # A git from before 2.54 lists no hook.* key, and the commit hook
+        # tests below say NOT CHECKED there; they do not pass.
+        if (full ~ /^hook\./ && !reads_hooks) next
         for (i = 1; i <= np; i++) if (full ~ pat[i]) next
         print "  line " FNR ": " full
       }

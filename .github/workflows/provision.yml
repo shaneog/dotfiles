@@ -28,7 +28,7 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - uses: ./.github/actions/tools
 
@@ -131,7 +131,7 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # Casks are gigabytes and several need a GUI, so every entry is looked up
       # and only the formulae are installed. Asked of `brew info` one entry at a
       # time: `brew bundle check` reports what is not installed, which on a
@@ -167,7 +167,7 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Run it
         run: ./script/macos
       # --check reads the same table the apply pass used, so this covers every
@@ -184,7 +184,7 @@ jobs:
     # generous without being the 75 this was first guessed at.
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # The repo has to live at ~/.dotfiles, as it does on a real machine: the
       # symlinks then point inside it, so removing it leaves them broken, which
       # is how remove tells which links are ours. A symlink to the workspace
@@ -282,7 +282,7 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # Casks are gigabytes and most of them need a GUI. brew bundle can skip
       # named dependencies through the environment, so neither the Brewfile nor

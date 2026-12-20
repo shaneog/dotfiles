@@ -129,7 +129,10 @@
       <li>Fetching removes branches that were deleted on the remote.</li>
       <li>New repositories start on <code>main</code>, and diffs are shown through <span data-brew="diff-so-fancy"><code>diff-so-fancy</code></span>.</li>
       <li>A new commit message opens with a template that reminds you to say why.</li>
+      <li>Before a commit is made, in any repository on the Mac, <span data-brew="gitleaks"><code>gitleaks</code></span> reads what is staged and stops the commit if it finds a password, a key or a token. It names the file and the line, and never prints the secret.</li>
     </ul>
+    <p>When the scan is wrong, end the line it names with <code># gitleaks:allow</code>, or pass <code>--no-verify</code> for that one commit. <code>git config hook.gitleaks.enabled false</code> turns it off for one repository. A repository's own commit hook still runs beside it.</p>
+    <p>The scan needs git 2.54 or newer, which the git from Homebrew is. An older git, such as the one macOS comes with, makes the commit without scanning and says nothing. <a href="install.html#update"><code>make doctor</code></a> warns when that is the git in use, or when <code>gitleaks</code> is missing.</p>
 
     <h2 id="tmux">tmux</h2>
     <p>tmux splits one terminal window into panes and tabs, and keeps them running when the window closes. Every tmux key starts with the <strong>prefix</strong>, which is <kbd>Ctrl</kbd> <kbd>A</kbd> here. Press it, let go, then press the next key.</p>
@@ -197,6 +200,11 @@
         <h3>The right version per project</h3>
         <p>Reads a project's <code>mise.toml</code>, <code>.nvmrc</code>, <code>.node-version</code> or <code>.python-version</code> and switches Node or Python to match. It never downloads anything without being asked.</p>
       </li>
+      <li class="card tone-violet">
+        <span class="card-num">npm, pnpm, uv</span>
+        <h3>Nothing newer than a week</h3>
+        <p>A poisoned release of a package is usually found and withdrawn within days. So npm, pnpm, uv and mise leave a version alone until it is a week old, and an install takes the newest one older than that.</p>
+      </li>
       <li class="card tone-cyan">
         <span class="card-num">direnv</span>
         <h3>Variables per folder</h3>
@@ -208,6 +216,20 @@
         <p>Provides <code>docker</code>. Its Tab completions are generated from whichever version is installed.</p>
       </li>
     </ul>
+
+    <p>When the week's wait is in the way, lift it for one command:</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Tool</th><th>Without the wait</th></tr></thead>
+        <tbody>
+          <tr><td>npm</td><td><code>npm install --min-release-age=0</code></td></tr>
+          <tr><td>pnpm</td><td><code>pnpm add --config.minimumReleaseAge=0</code></td></tr>
+          <tr><td>uv</td><td><code>uv add --exclude-newer 0d</code></td></tr>
+          <tr><td>mise</td><td><code>mise install --minimum-release-age 0s</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>The shell sets the wait for npm, pnpm and uv, so it reaches whatever a terminal starts. A program that an app starts by itself never went through a shell, and gets no wait. An npm or pnpm from before the setting existed ignores it without saying so. Where a <a href="shell.html#layers">base layer</a> owns Node, npm and pnpm are left the way that layer has them.</p>
 
     <h2 id="extras">Small conveniences</h2>
     <div class="table-wrap">

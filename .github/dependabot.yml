@@ -5,13 +5,13 @@ updates:
   # Dependabot understands. The Brewfile is not covered: it has no versions, and
   # the zsh plugins in it move when Homebrew's formulae do.
   #
-  # Worth knowing what this is and is not for: the refs are pinned to major tags,
-  # which already float forward across patches, so this is not what keeps them
-  # patched. It surfaces *major* bumps -- the ones that can break -- and the suite
-  # runs on the pull request, which is the actual point.
+  # Each ref is a commit hash, with the release it is in a comment beside it,
+  # because a tag is a name its owner can move and a hash is not. So nothing
+  # moves until this does: it rewrites the hash and the comment together, and
+  # the suite runs on the pull request, which is the actual point.
   - package-ecosystem: "github-actions"
     directory: "/"
-    # Monthly, on the first: a major bump is never urgent, and one bot pull
+    # Monthly, on the first: a newer action is never urgent, and one bot pull
     # request a month is the most this repo should ask anyone to read.
     schedule:
       interval: "monthly"

@@ -87,6 +87,23 @@
 [commit]
   gpgsign = true
 
+# Whatever is staged is scanned for secrets before it becomes a commit, in every
+# repository. The hook is defined here and not in a hooks directory, so that a
+# repository's own pre-commit hook still runs: core.hooksPath would replace it.
+#
+# git before 2.54 does not read this section, and `make doctor` says when the
+# git on PATH is one of those. Where gitleaks is missing the commit goes ahead,
+# and says that nothing scanned it.
+#
+# The ways past a false alarm: `# gitleaks:allow` at the end of the line, a
+# .gitleaks.toml in the repository, `git commit --no-verify` for one commit, or
+# `git config hook.gitleaks.enabled false` for one repository.
+[hook "gitleaks"]
+  event = pre-commit
+  command = "command -v gitleaks >/dev/null || { \
+      echo 'gitleaks is not installed, so nothing scanned this commit for secrets' >&2; exit 0; }; \
+    gitleaks git --pre-commit --staged --redact --no-banner --log-level=warn --verbose"
+
 # Every tag is a signed, annotated one, so a plain `git tag v1` asks for a
 # message. A lightweight tag takes `git tag --no-sign v1`.
 [tag]

@@ -15,3 +15,9 @@ idiomatic_version_file_enable_tools = ["node", "python"]
 # Never install unprompted: a version file in a freshly cloned repo should
 # report a missing tool rather than start a download.
 not_found_auto_install = false
+
+# Leave a new release alone for its first week, where mise's own default is a
+# day: a version request such as node@22 or latest picks the newest one that is
+# older than this. An exact version, or one mise.lock records, is not held back.
+# For one command: `mise install --minimum-release-age 0s ...`.
+minimum_release_age = "7d"

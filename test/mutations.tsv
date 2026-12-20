@@ -18,6 +18,10 @@ ssh/dotfiles.conf	s|    IdentityAgent SSH_AUTH_SOCK||	test/static/ssh.bats	inbou
 ssh/dotfiles.conf	s|${SSH_CONNECTION:+set}|${SSH_CONNECTION:-set}|	test/static/ssh.bats	local session still uses	every session counts as inbound, so 1Password's agent is never asked
 ssh/dotfiles.conf	s|ControlPath ~/.ssh/cm-%C|ControlPath /tmp/ssh-%r@%h:%p.socket|	test/static/ssh.bats	shared-connection socket	the control socket goes back to a directory anyone can write to
 config/zsh/lib/node.zsh	s|^if (( \$+functions\[nvm\]|if false \&\& (( $+functions[nvm]|	test/unit/guards.bats	defers entirely	our layer stops handing node over
+config/zsh/lib/node.zsh	s|MINIMUM_RELEASE_AGE=10080|MINIMUM_RELEASE_AGE=7|	test/unit/guards.bats	for the same week	pnpm waits seven minutes, having been given npm's number of days
+config/zsh/lib/node.zsh	s|^export NPM_CONFIG_MIN_RELEASE_AGE|NPM_CONFIG_MIN_RELEASE_AGE|	test/unit/guards.bats	for the same week	the week is set in the shell and never reaches npm
+config/zsh/lib/python.zsh	s|^export UV_EXCLUDE_NEWER|UV_EXCLUDE_NEWER|	test/unit/guards.bats	uv is handed the week	the week is set in the shell and never reaches uv
+config/mise/config.toml	s|^minimum_release_age = |minimum_release = |	test/static/lint.bats	mise leaves a new release alone	a setting mise does not know leaves its default of a day in place
 config/zsh/lib/completion.zsh	s|^zstyle ':completion:\*:\*:\*:\*:\*' menu select|# removed|	test/integration/startup.bats	completion styling is ours	the completion styling disappears
 script/audit	s|^strip_comments() { grep -vE "\^\[\[:space:\]\]\*#"; }|strip_comments() { cat; }|	test/unit/audit.bats	prose mentioning	the audit reads comments as invocations
 script/audit	s|^trap 'rm -rf "$SCRATCH"' EXIT|:|	test/unit/audit.bats	TMPDIR says	each audit leaves its working directory behind
@@ -110,6 +114,11 @@ script/remove	s|^            "$HOME"/.config/.\* "$HOME"/.config/\* \\$|        
 config/git/config	s|^  followTags = true|  followTag = true|	test/static/lint.bats	every git config key	a git config key becomes one git silently ignores
 config/git/config	s|^  gpgSign = true|  gpgSign = false|	test/static/lint.bats	a tag made with this git config is signed	tags go back to being unsigned
 config/git/config	s|conflictStyle = zdiff3|conflictStyle = diff3|	test/static/lint.bats	merge conflict shows only	a conflict repeats the lines both sides agree on
+config/git/config	s|^  event = pre-commit|  event = pre-push|	test/static/lint.bats	staged secret stops the commit	nothing scans a commit, and nothing says so
+config/git/config	s| --redact | |	test/static/lint.bats	staged secret stops the commit	the refusal prints the secret it found into the terminal
+config/git/config	s| --verbose"|"|	test/static/lint.bats	staged secret stops the commit	a commit is refused without a word about which file
+config/git/config	s|exit 0; }; |exit 1; }; |	test/static/lint.bats	without gitleaks a commit goes ahead	a machine without gitleaks cannot commit at all
+config/git/config	s|command -v gitleaks >/dev/null \|\| {|false \&\& {|	test/static/lint.bats	without gitleaks a commit goes ahead	a machine without gitleaks is stopped by a command that is not found
 test/vm/run	s|/bin/df -g|df -g|	test/static/lint.bats	BSD-only invocations name	a GNU df earlier on PATH refuses -g, and the VM run stops before it starts
 .gitignore	s|^config/tmux/plugins$|config/*|	test/static/lint.bats	nobody has added shows as untracked	a new tool's config is ignored, so it is never linked and nothing says so
 .gitignore	s|^ssh/\*$|ssh/known_hosts|	test/static/lint.bats	cannot be added by accident	a key copied into ssh/ can be committed to a public repo
@@ -189,6 +198,10 @@ script/doctor	s@^remote="$(GIT_TERMINAL_PROMPT=0 git ls-remote origin refs/heads
 script/doctor	s@^  warn "behind origin/main, which has moved to.*@  ok "level"@	test/unit/doctor.bats	warns, without fetching	a clone behind origin reports as level
 script/doctor	s|^if \[ -f "$HOME/.gitconfig-user" \]; then|if true; then|	test/unit/doctor.bats	no ~/.gitconfig-user	a machine git cannot sign on reports as healthy
 script/doctor	s|^if \[ -S "$HOME/Library|if [ -e "$HOME/Library|	test/unit/doctor.bats	agent socket	any file at the socket path counts as an agent
+script/doctor	s@^if ! grep -qx 'dotfiles-doctor' <<< "$hooks"; then@if false; then@	test/unit/doctor.bats	too old to read hooks	a git that runs no hook from its config is not named as the reason
+script/doctor	s@^elif ! grep -qx 'gitleaks' <<< "$hooks"; then@elif false; then@	test/unit/doctor.bats	not given the gitleaks hook	a git config without the hook reports the scan as running
+script/doctor	s@^elif ! command -v gitleaks >/dev/null 2>&1; then@elif false; then@	test/unit/doctor.bats	no gitleaks to run	a machine without gitleaks reports the scan as running
+script/doctor	s@hook.dotfiles-doctor.event=pre-commit@hook.dotfiles-doctor.event=pre-push@	test/unit/doctor.bats	one a real git answers	doctor asks about a hook no git lists, so every git is called too old
 script/doctor	s@^      warn "$line is in the Brewfile and not installed: make update"@      :@	test/unit/doctor.bats	this machine lacks	a declared package that is absent goes unreported
 script/doctor	s@^      || note "@      || warn "@	test/unit/doctor.bats	counted, not warned	every package a managed machine has is a warning
 script/doctor	s@^  if \[ -z "$undeclared" \]; then@  if false; then@	test/unit/doctor.bats	could not finish	a brew-drift that printed no report reads as no drift
@@ -253,6 +266,8 @@ Brewfile	s|^brew 'fd'$|# gone|	test/static/guides.bats	mark as installed is in t
 .github/workflows/test.yml	s|script/mutate ${{.*$|true|	test/static/lint.bats	on a Mac where it needs one	no job is asked for the rows that need a Mac, so they are checked nowhere
 .github/workflows/test.yml	s|^        run: script/mutate$|        run: true|	test/static/lint.bats	on a Mac where it needs one	the mutation job stops running the rows
 .github/workflows/test.yml	s#github.event_name != 'schedule' && '--needs-a-mac' || ''#'--needs-a-mac'#	test/static/lint.bats	on a Mac where it needs one	no run watches every row fail on macOS any more
+.github/workflows/test.yml	s|actions/checkout@[0-9a-f]* # v7.*$|actions/checkout@v7|	test/static/lint.bats	named by its commit	a workflow runs whatever a tag points at that day
+.github/workflows/pages.yml	s|\(actions/deploy-pages@[0-9a-f]*\) # v.*$|\1|	test/static/lint.bats	named by its commit	a hash with no release beside it, which nobody can read
 .github/workflows/provision.yml	s|- uses: ./.github/actions/tools|- run: brew install direnv fzf starship|	test/static/lint.bats	through one shared step	a job goes back to a tool list of its own
 .github/workflows/test.yml	s|^      - uses: ./.github/actions/tools$|      - run: true|	test/static/lint.bats	through one shared step	the macOS jobs stop installing the tools
 config/zsh/lib/editor.zsh	s|^bindkey -e$|:|	test/integration/editor.bats	still edits with the emacs keys	a tmux pane edits with the vi keys, because EDITOR is nvim

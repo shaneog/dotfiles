@@ -167,7 +167,7 @@
     <h2 id="public">A public repository with nothing to hide</h2>
     <p>The repository is public, so three rules keep private things out of it.</p>
     <ul>
-      <li><strong>Secrets are scanned for.</strong> The test suite runs a secret scanner over the whole git history.</li>
+      <li><strong>Secrets are scanned for.</strong> The test suite runs a secret scanner over the whole git history, and the same scanner <a href="tools.html#git">reads every commit before it is made</a>, in this repository and every other one on the Mac.</li>
       <li><strong>Only public keys are tracked.</strong> The private halves never leave 1Password.</li>
       <li><strong>Private names stay local.</strong> Per-Mac files and machine-specific paths are kept out of git, as <a href="layout.html#local">Where files live</a> describes.</li>
     </ul>

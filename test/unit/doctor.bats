@@ -67,9 +67,24 @@ BREW
   given_requested fzf
   echo "fzf" > "$BREW_STATE/formulae"
   echo "1password" > "$BREW_STATE/casks"
-  # Present, which is all doctor asks of either.
+  # Present, which is all doctor asks of any of them.
   printf '#!/bin/sh\nexit 0\n' > "$STUBS/defaults"
   printf '#!/bin/sh\nexit 0\n' > "$STUBS/tart"
+  printf '#!/bin/sh\nexit 0\n' > "$STUBS/gitleaks"
+
+  # The real git, except for the one question doctor asks about hooks. A git
+  # from before 2.54 cannot answer it, and this machine's may be one. The
+  # answer is a file, which a test rewrites: a git that reads hooks from its
+  # config lists doctor's own beside ours.
+  HOOKS="$BATS_TEST_TMPDIR/hooks"
+  printf 'gitleaks\ndotfiles-doctor\n' > "$HOOKS"
+  cat > "$STUBS/git" <<GIT
+#!/bin/sh
+case " \$* " in
+  *" hook list pre-commit ") cat "$HOOKS"; exit 0 ;;
+esac
+exec "$(command -v git)" "\$@"
+GIT
   chmod +x "$STUBS"/*
 }
 
@@ -150,6 +165,7 @@ snapshot() {
   [ "$status" -eq 0 ] || { echo "$output"; return 1; }
   assert_contains "$output" "all 6 links point into the clone"
   assert_contains "$output" "level with origin/main"
+  assert_contains "$output" "gitleaks scans what is staged before each commit"
   assert_contains "$output" "33 of 33 settings applied"
   assert_contains "$output" "everything the Brewfile declares is installed"
   assert_contains "$output" "the VM tier passed"
@@ -279,6 +295,48 @@ snapshot() {
   run doctor
   [ "$status" -eq 1 ] || { echo "$output"; return 1; }
   assert_contains "$output" "FAIL  1Password's SSH agent has no socket"
+}
+
+@test "doctor: a git too old to read hooks from its config warns" {
+  # Such a git ignores the section, so every commit goes unscanned and nothing
+  # else says so. It answers the question with a usage error, which is no list.
+  : > "$HOOKS"
+  run doctor
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  assert_contains "$output" "warn  git version"
+  assert_contains "$output" "is older than 2.54 and runs no hook from its config"
+  assert_contains "$output" "0 failures, 1 warnings"
+}
+
+@test "doctor: a git that is not given the gitleaks hook warns" {
+  echo "dotfiles-doctor" > "$HOOKS"
+  run doctor
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  assert_contains "$output" "warn  git has no gitleaks hook"
+  assert_contains "$output" "0 failures, 1 warnings"
+}
+
+@test "doctor: a hook with no gitleaks to run warns" {
+  # The hook lets the commit through when gitleaks is missing, so this is the
+  # only place that says the scan is not happening.
+  rm "$STUBS/gitleaks"
+  run env PATH="$(bare_path)" HOME="$DHOME" XDG_STATE_HOME="" VM_STAMP="" "$FIX/script/doctor"
+  assert_contains "$output" "warn  gitleaks is not installed, so commits are made without the scan"
+  refute_contains "$output" "gitleaks scans what is staged"
+}
+
+@test "doctor: the question about hooks is one a real git answers" {
+  # Every other test here answers for git. This one asks the git on PATH, with
+  # this repo's config as its own, so a change in how git lists its hooks
+  # cannot go on passing.
+  git -c hook.probe.event=pre-commit -c hook.probe.command=true hook list pre-commit 2>/dev/null \
+    | grep -qx probe || skip_unless_ci "this git is older than 2.54 and reads no hook from its config"
+  rm "$STUBS/git"
+  mkdir -p "$DHOME/.config/git"
+  cp "$REPO/config/git/config" "$DHOME/.config/git/config"
+  XDG_CONFIG_HOME="$DHOME/.config" run doctor
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  assert_contains "$output" "ok    gitleaks scans what is staged before each commit"
 }
 
 @test "doctor: macOS settings that have drifted are reported, and counted" {

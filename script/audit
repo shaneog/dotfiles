@@ -184,7 +184,7 @@ head2 "Config left behind after its tool was dropped"
 # other way -- a lib whose tool nothing installs any more. Libs that are not
 # about a single tool are named here, so adding one is a decision rather than an
 # omission.
-NOT_A_TOOL="alias common completion editor history homebrew node prompt terminal"
+NOT_A_TOOL="alias common completion editor history homebrew node prompt python terminal"
 orphans=0
 for lib in config/zsh/lib/*.zsh; do
   tool="$(basename "$lib" .zsh)"
